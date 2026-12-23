@@ -22,3 +22,4 @@ The seven default files (rule P29). Every other file or folder gets one line her
 - `docs/IDEAS.md`: new wishes for a later phase.
 - `docs/STATE.md`: the live state file and the handoff.
 - `.claude/settings.json`: the safety lock (the settings file), copied once from the plugin's starter (rule I08).
+- `docs/notes/`: notes from exploring and research (rule P27); `hand-over.md` is what the project "Universal Management Rulebook" handed over, `design-layer.md` holds findings on Claude's design tools and `design-book-draft.md` a first draft. Information only, nothing in them is approved.
