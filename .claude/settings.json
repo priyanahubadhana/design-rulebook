@@ -1,0 +1,57 @@
+{
+  "extraKnownMarketplaces": {
+    "my-workflow": {
+      "source": {
+        "source": "github",
+        "repo": "priyanahubadhana/my-workflow"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "my-workflow@my-workflow": true
+  },
+  "permissions": {
+    "allow": [
+      "Bash(node *)",
+      "Bash(npm test*)",
+      "Bash(npm run *)",
+      "Bash(npm audit*)",
+      "Bash(npx vitest *)",
+      "Bash(npx prettier *)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git show*)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git push)",
+      "Bash(git push -q)",
+      "Bash(git push origin *)",
+      "Bash(git push -q origin *)",
+      "Bash(git fetch*)",
+      "Bash(git merge *)"
+    ],
+    "deny": [
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(git push * --force*)",
+      "Bash(git push * -f*)",
+      "Bash(git push * +*)",
+      "Bash(git push --no-verify*)",
+      "Bash(git push * --no-verify*)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean *)",
+      "Bash(rm -rf *)",
+      "Bash(rm -fr *)",
+      "Bash(rm -Rf *)",
+      "Bash(rm -fR *)",
+      "Bash(rm -r -f *)",
+      "Bash(rm -f -r *)",
+      "Bash(rm --recursive --force *)",
+      "Bash(rm --force --recursive *)",
+      "Read(.env)",
+      "Read(.env.*)"
+    ],
+    "ask": ["Read(/docs/ARCHIVE.md)"]
+  }
+}
