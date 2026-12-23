@@ -13,11 +13,11 @@ canvas,.still{position:fixed;inset:0;width:100%;height:100%;height:100lvh;displa
 a{color:inherit}a:focus-visible,button:focus-visible{outline:3px solid var(--ochre);outline-offset:4px}
 nav{position:fixed;z-index:5;top:0;left:0;right:0;display:flex;gap:28px;align-items:center;padding:20px var(--g);font-size:16px;font-weight:600}
 :root{--g:clamp(18px,3.2vw,56px)}
-nav a{text-decoration:none;padding:10px 0}nav b{font-weight:800;font-size:20px;letter-spacing:-.03em;margin-right:auto}
+nav a{text-decoration:none;padding:12px 0}nav b{font-weight:800;font-size:20px;letter-spacing:-.03em;margin-right:auto}
 nav a,nav b{transition:color .2s}.onpaper nav>:not(.go){color:var(--ink)}.onpaper nav .go{background:var(--ink);color:var(--bone)}
 .go{display:inline-flex;align-items:center;min-height:46px;padding:0 20px!important;background:var(--bone);color:var(--ink);text-decoration:none;font-weight:700;transition:background .16s}
 .go:hover{background:var(--ochre)}
-main{position:relative;z-index:2}
+main{position:relative;z-index:2;overflow-x:clip}
 section{position:relative;padding-inline:var(--g)}
 .pin{position:sticky;top:0;height:100vh;height:100svh;display:flex;flex-direction:column;justify-content:flex-end}
 h1,h2{margin:0;font-weight:760;letter-spacing:-.055em;line-height:.86;text-wrap:balance}
@@ -36,7 +36,7 @@ h1{font-size:clamp(68px,14.6vw,270px);margin-left:-.05em}
 .paper>*{position:relative}
 label{display:block;font-weight:700;margin-bottom:6px}
 input{width:100%;border:0;border-bottom:3px solid var(--ink);border-radius:0;background:none;color:var(--ink);font:760 clamp(38px,7.4vw,124px)/1.1 Schib,Arial,sans-serif;letter-spacing:-.05em;padding:0 0 .08em;outline:0}
-input::placeholder{color:#8b877b}input:focus{border-color:var(--plum)}
+input::placeholder{color:#625e53}input:focus{border-color:var(--plum)}
 .desk{display:grid;grid-template-columns:5fr 6fr;gap:clamp(28px,6vw,110px);margin-top:clamp(28px,4vw,64px)}
 ul{list-style:none;margin:0;padding:0}
 .list button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:1fr auto;gap:2px 18px;padding:15px 0;border-bottom:1px solid #1b1a1d55}
@@ -125,5 +125,5 @@ const frame=()=>{const g=scrollY/innerHeight;S+=calm?g-S:(g-S)*.13;if(Math.abs(g
  {const z=find_.getBoundingClientRect();document.documentElement.classList.toggle('onpaper',z.top<40&&z.bottom>40)}cred.style.opacity=find_.getBoundingClientRect().top<innerHeight*.62&&find_.getBoundingClientRect().bottom>innerHeight*.4?0:.72;cred.textContent=names2[S<2.2?0:S<4.5?1:2]}
  requestAnimationFrame(frame)};
 load('book','book').then(()=>load('bookL','book-line')).then(()=>{T.candle=T.candle||T.book;T.candleL=T.candleL||T.bookL;ready=1;last=-1;return Promise.all([load('candle','candle'),load('candleL','candle-line'),load('study','study'),load('studyL','study-line')])}).then(()=>{last=-1;document.documentElement.dataset.ready=1});
-frame()}else document.documentElement.dataset.ready=1;
+frame();if(off.includes('play')){const wait=()=>{if(!document.documentElement.dataset.ready)return setTimeout(wait,100);const t0=performance.now()+500,go=n=>{const x=clamp((n-t0)/11000);scrollTo(0,innerHeight*3.3*ease(x));if(x<1&&!stop)requestAnimationFrame(go)};let stop=0;['wheel','touchstart','pointerdown'].forEach(e=>addEventListener(e,()=>stop=1,{passive:true}));requestAnimationFrame(go)};wait()}}else document.documentElement.dataset.ready=1;
 }</script></body></html>
