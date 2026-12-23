@@ -1,0 +1,56 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Marginal app</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>
+@font-face{font-family:InterV;src:url(../fonts/inter.woff2);font-weight:300 800}
+:root{--bg:#000;--ink:#f5f5f4;--mid:#a3a3a0;--low:#8b8b88;--key:#1b1b1c;--line:#262627;--e:cubic-bezier(.32,.72,0,1)}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0;background:#0f0f10;overscroll-behavior:none}
+body{color:var(--ink);font:400 17px/1.42 -apple-system,"SF Pro Text",InterV,system-ui,sans-serif;letter-spacing:-.012em;display:grid;place-items:center;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;letter-spacing:inherit;color:inherit}button{border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.app{position:relative;width:100%;height:100%;background:var(--bg);overflow:hidden;isolation:isolate}
+@media(min-width:600px){.app{width:402px;height:min(874px,96vh);border-radius:52px;box-shadow:0 0 0 1px #333,0 0 0 11px #050505,0 0 0 12px #3a3a3b}}
+.home{height:100%;overflow:auto;padding:calc(env(safe-area-inset-top) + 64px) 22px 150px;transition:transform .5s var(--e),opacity .3s,filter .5s}
+.open .home{transform:scale(.94);opacity:.0}
+h1{font-size:34px;line-height:1.08;font-weight:650;letter-spacing:-.034em;margin:0 0 30px;max-width:9em}
+.day{color:var(--mid);font-size:15px;margin:26px 0 2px}
+.n{display:block;width:100%;text-align:left;padding:13px 0;position:relative;transition:opacity .16s}
+.n:active{opacity:.55}.n b{display:block;font-weight:560;font-size:19px;letter-spacing:-.02em;line-height:1.25}.n span{color:var(--mid);font-size:15px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+mark{background:none;color:#fff;box-shadow:inset 0 -2px #fff}
+.none{color:var(--mid);padding-top:20px}
+.bar{position:absolute;z-index:3;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));height:56px;display:flex;align-items:center;background:var(--key);border-radius:28px;transition:transform .5s var(--e)}
+.bar input{flex:1;height:100%;background:none;border:0;outline:0;padding:0 8px 0 22px;font-size:17px}.bar:focus-within{box-shadow:0 0 0 1.5px #6b6b69}
+.bar input::placeholder{color:var(--mid)}
+.ic{width:44px;height:44px;border-radius:50%;margin:6px;display:grid;place-items:center;flex:none;transition:transform .16s,background .16s,opacity .16s}.ic:active{transform:scale(.94)}
+.ic svg{width:21px;height:21px;stroke:currentColor;stroke-width:1.9;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.send{background:#f5f5f4;color:#000}
+/* the row itself becomes the page */
+.sheet{position:absolute;z-index:4;inset:0;background:#0b0b0c;overflow:hidden;visibility:hidden;touch-action:pan-y}
+.sheet .in{height:100%;overflow:auto;padding:calc(env(safe-area-inset-top) + 58px) 22px 40px}
+.sheet h2{font-size:32px;line-height:1.08;font-weight:650;letter-spacing:-.034em;margin:22px 0 6px;transform-origin:0 0}
+.sheet .meta{color:var(--mid);font-size:15px;margin:0 0 22px}.sheet p{font-size:20px;line-height:1.42;margin:0 0 30px;letter-spacing:-.016em}
+.src{display:flex;justify-content:space-between;gap:20px;padding:14px 0;border-top:1px solid var(--line)}.src span{color:var(--mid);flex:none}.src b{font-weight:500;text-align:right}
+.back{margin:0 0 0 -11px;color:var(--ink)}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important}}
+</style></head><body><div class="app" id="app">
+<div class="home" id="home"><h1>What do you want to find again?</h1><div id="out"></div></div>
+<form class="bar" id="bar"><input id="q" aria-label="Find a note" placeholder="Ask your notes" autocomplete="off" enterkeyhint="search"><button type="button" class="ic" id="clr" aria-label="Clear" style="opacity:0"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button><button class="ic send" aria-label="Open the first result"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></form>
+<article class="sheet" id="sheet" aria-hidden="true"><div class="in"><button class="ic back" id="back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 id="ti"></h2><div class="rest" id="rest"></div></div></article></div>
+<script src="../data.js"></script><script>{
+const off=(location.search+location.hash).includes('motion')||matchMedia('(prefers-reduced-motion:reduce)').matches,E='cubic-bezier(.32,.72,0,1)';let from=null;
+const draw=()=>{const v=q.value.trim(),r=find(v);clr.style.opacity=v?1:0;clr.tabIndex=v?0:-1;out.innerHTML=r.length?(v?`<div class="day" role="status">${r.length} ${r.length===1?'note':'notes'}</div>`:'<div class="day">Recent</div>')+r.map(n=>{const hit=v&&!(n.t+n.b).toLowerCase().includes(v.toLowerCase())&&n.l.find(x=>x.toLowerCase().includes(v.toLowerCase()));return`<button class="n" data-i="${NOTES.indexOf(n)}"><b>${mark(n.t,v)}</b><span>${mark(hit||n.b,v)}</span></button>`}).join(''):`<p class="none">No note has “${esc(v)}” yet.</p>`};
+const box=()=>{const a=app.getBoundingClientRect(),b=from.getBoundingClientRect();return{t:Math.max(0,b.top-a.top),b:Math.max(0,a.bottom-b.bottom)}};
+const open=el=>{from=el;const n=NOTES[el.dataset.i],b=box(),f=el.querySelector('b').getBoundingClientRect();ti.textContent=n.t;rest.innerHTML=`<div class="meta">${n.s}, ${n.d}</div><p>${esc(n.b)}</p>`+['Heard in','Read in','Asks'].map((k,i)=>`<div class="src"><span>${k}</span><b>${esc(n.l[i])}</b></div>`).join('');
+ sheet.style.visibility='visible';sheet.setAttribute('aria-hidden','false');home.inert=bar.inert=true;app.classList.add('open');
+ if(!off){const t=ti.getBoundingClientRect();
+  sheet.animate([{clipPath:`inset(${b.t}px 0 ${b.b}px 0 round 0px)`},{clipPath:'inset(0 0 0 0 round 0px)'}],{duration:480,easing:E});
+  ti.animate([{transform:`translate(${f.left-t.left}px,${f.top-t.top}px) scale(${19/32})`},{transform:'none'}],{duration:480,easing:E});rest.animate([{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:220,delay:230,easing:'ease-out',fill:'backwards'});back.animate([{opacity:0},{opacity:1}],{duration:160,delay:200,fill:'backwards'})}
+ back.focus({preventScroll:true})};
+const close=(dy=0)=>{app.classList.remove('open');home.inert=bar.inert=false;const end=()=>{sheet.style.visibility='hidden';sheet.style.transform='';sheet.setAttribute('aria-hidden','true');from?.focus({preventScroll:true})};if(off)return end();
+ const b=box(),f=from.querySelector('b').getBoundingClientRect(),t=ti.getBoundingClientRect();rest.animate([{opacity:1},{opacity:0}],{duration:120,fill:'forwards'}).onfinish=function(){setTimeout(()=>this.cancel(),300)};
+ ti.animate([{transform:'none'},{transform:`translate(${f.left-t.left}px,${f.top-t.top}px) scale(${19/32})`}],{duration:340,easing:E});
+ sheet.animate([{clipPath:'inset(0 0 0 0)',background:'#0b0b0c'},{clipPath:`inset(${b.t}px 0 ${b.b}px 0)`,background:'#000'}],{duration:340,easing:E}).onfinish=end;sheet.style.transform=''};
+out.onclick=e=>{const b=e.target.closest('.n');b&&open(b)};back.onclick=()=>close();q.oninput=draw;clr.onclick=()=>{q.value='';draw();q.focus()};bar.onsubmit=e=>{e.preventDefault();const f=out.querySelector('.n');f&&open(f)};
+addEventListener('keydown',e=>e.key==='Escape'&&app.classList.contains('open')&&close());
+// pull down to put the page back
+let y0=null,dy=0;const inn=sheet.firstElementChild;sheet.onpointerdown=e=>{if(inn.scrollTop<=0&&!e.target.closest('button')){y0=e.clientY;dy=0}};sheet.onpointermove=e=>{if(y0===null)return;dy=Math.max(0,e.clientY-y0);if(dy>4)sheet.style.transform=`translateY(${dy*.6}px) scale(${1-dy/4000})`};sheet.onpointerup=sheet.onpointercancel=()=>{if(y0===null)return;y0=null;if(dy>90)close();else if(dy){sheet.animate([{transform:sheet.style.transform},{transform:'none'}],{duration:260,easing:E});sheet.style.transform=''}};
+draw();document.documentElement.dataset.ready=1}</script></body></html>
