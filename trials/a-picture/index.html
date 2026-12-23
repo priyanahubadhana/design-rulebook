@@ -1,0 +1,129 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Marginal</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1a1a1f">
+<style>
+@font-face{font-family:Schib;src:url(../fonts/schib.woff2);font-weight:400 900}
+@font-face{font-family:Fell;src:url(../fonts/fell.woff2)}
+/* every colour below was sampled from the painting */
+:root{--coat:#1a1a1f;--bone:#ece6d8;--stone:#c9c6ba;--plum:#5b2c3c;--ochre:#c9a24f;--ink:#1b1a1d;--soft:#55524c}
+*{box-sizing:border-box;min-width:0}html{background:var(--coat);-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--bone);font:500 17px/1.45 Schib,Arial,sans-serif;overflow-x:clip}
+canvas,.still{position:fixed;inset:0;width:100%;height:100%;height:100lvh;display:block}
+.still{background:url(../assets/book.jpg) 45% 12%/cover;z-index:-1}
+.shade{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#1a1a1f99,#1a1a1f00 18%,#1a1a1f00 55%,#1a1a1fb8)}
+a{color:inherit}a:focus-visible,button:focus-visible{outline:3px solid var(--ochre);outline-offset:4px}
+nav{position:fixed;z-index:5;top:0;left:0;right:0;display:flex;gap:28px;align-items:center;padding:20px var(--g);font-size:16px;font-weight:600}
+:root{--g:clamp(18px,3.2vw,56px)}
+nav a{text-decoration:none;padding:10px 0}nav b{font-weight:800;font-size:20px;letter-spacing:-.03em;margin-right:auto}
+nav a,nav b{transition:color .2s}.onpaper nav>:not(.go){color:var(--ink)}.onpaper nav .go{background:var(--ink);color:var(--bone)}
+.go{display:inline-flex;align-items:center;min-height:46px;padding:0 20px!important;background:var(--bone);color:var(--ink);text-decoration:none;font-weight:700;transition:background .16s}
+.go:hover{background:var(--ochre)}
+main{position:relative;z-index:2}
+section{position:relative;padding-inline:var(--g)}
+.pin{position:sticky;top:0;height:100vh;height:100svh;display:flex;flex-direction:column;justify-content:flex-end}
+h1,h2{margin:0;font-weight:760;letter-spacing:-.055em;line-height:.86;text-wrap:balance}
+h1{font-size:clamp(68px,14.6vw,270px);margin-left:-.05em}
+.one{height:100vh;height:100svh;display:flex;flex-direction:column;justify-content:flex-end}
+.one h1{margin-bottom:.14em}
+.say{font:clamp(27px,3.3vw,52px)/1.13 Fell,Georgia,serif;letter-spacing:-.01em;margin:0;max-width:19ch;text-wrap:balance}
+.row{display:flex;gap:28px 60px;align-items:flex-end;justify-content:space-between;flex-wrap:wrap}
+.beat{min-height:100vh;display:flex;align-items:flex-end;padding-bottom:9vh}
+.beat>div{position:relative}.beat>div::before{content:'';position:absolute;inset:-22vh -30vw -40vh -10vw;background:radial-gradient(closest-side,#0b0a0ccc,#0b0a0c00);z-index:-1}.beat.r{justify-content:flex-end}
+.big{font-size:clamp(68px,14.6vw,270px);margin-left:-.05em}
+.cred{position:fixed;z-index:3;right:var(--g);top:50%;writing-mode:vertical-rl;font-size:13px;opacity:.72;transition:opacity .3s}
+/* paper */
+.paper{padding-top:clamp(96px,10vw,150px)!important;background:var(--stone);color:var(--ink);padding-block:clamp(56px,8vw,130px)}
+.paper::before{content:"";position:absolute;inset:0;opacity:.35;mix-blend-mode:multiply;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.75' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .28 0 0 0 0 .24 0 0 0 .55 -.18'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E")}
+.paper>*{position:relative}
+label{display:block;font-weight:700;margin-bottom:6px}
+input{width:100%;border:0;border-bottom:3px solid var(--ink);border-radius:0;background:none;color:var(--ink);font:760 clamp(38px,7.4vw,124px)/1.1 Schib,Arial,sans-serif;letter-spacing:-.05em;padding:0 0 .08em;outline:0}
+input::placeholder{color:#8b877b}input:focus{border-color:var(--plum)}
+.desk{display:grid;grid-template-columns:5fr 6fr;gap:clamp(28px,6vw,110px);margin-top:clamp(28px,4vw,64px)}
+ul{list-style:none;margin:0;padding:0}
+.list button{all:unset;box-sizing:border-box;cursor:pointer;width:100%;display:grid;grid-template-columns:1fr auto;gap:2px 18px;padding:15px 0;border-bottom:1px solid #1b1a1d55}
+.list button:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
+.list b{font-size:20px;font-weight:700;letter-spacing:-.015em;line-height:1.2}.list span{color:var(--soft);font-size:15px}
+.list [aria-current=true] b{color:var(--plum)}
+mark{background:var(--ochre);color:inherit;box-shadow:0 0 0 .08em var(--ochre)}
+.note h3{font:clamp(32px,3.8vw,60px)/1.02 Fell,Georgia,serif;letter-spacing:-.015em;margin:0 0 18px}
+.note p{font-size:clamp(19px,1.5vw,23px);line-height:1.42;margin:0 0 26px;max-width:34em}
+.note li{border-top:1px solid #1b1a1d55;padding:12px 0;display:flex;gap:16px}.note li span{width:7.5em;flex:none;color:var(--soft)}
+.end{height:135vh;display:flex;align-items:flex-end}
+.end .in{position:sticky;bottom:0;width:100%;padding-bottom:26px}
+footer{display:flex;gap:8px 28px;flex-wrap:wrap;justify-content:space-between;margin-top:34px;font-size:14px}
+@media(max-width:700px){nav a:not(.go){display:none}.desk{grid-template-columns:1fr}h1,.big{font-size:19.2vw}.note{border-top:3px solid var(--ink);padding-top:20px;order:-1}.cred{top:44%}}
+/* one principle switched off at a time: ?off=picture,colour,scale,transition,words */
+.off-picture canvas,.off-picture .still,.off-picture .cred{display:none}
+.off-colour{--stone:#fff;--plum:#6d4aff;--ochre:#6d4aff}.off-colour .paper::before{display:none}.off-colour mark{background:#6d4aff33;box-shadow:none}.off-colour .go{background:#6d4aff;color:#fff}
+.off-scale h1,.off-scale .big{font-size:clamp(34px,4.4vw,64px);line-height:1.1;letter-spacing:-.02em;margin:0 auto 20px;text-align:center}
+.off-scale .one{justify-content:center}.off-scale .one .row{justify-content:center;text-align:center;flex-direction:column;align-items:center}.off-scale input{font-size:22px;letter-spacing:0}
+</style></head><body>
+<div class="still"></div><canvas aria-hidden="true"></canvas><div class="shade"></div>
+<nav><b>Marginal</b><a href="#find">Find a note</a><a href="#end">Price</a><a class="go" href="#find">Start a notebook</a></nav>
+<div class="cred" id="cred">Bronzino, Portrait of a Young Man, 1530s</div>
+<main>
+<section class="one"><div class="row" style="padding-bottom:26px"><p class="say" id="w0">Write by hand or type. Every page remembers where it came from.</p></div><h1>Notes you can find again</h1></section>
+<section class="beat r" style="min-height:135vh"><p class="say" id="w1">He has kept his place with one finger since the 1530s.</p></section>
+<section style="height:95vh"></section>
+<section class="beat"><div><h2 class="big">Linked</h2><p class="say" id="w2" style="margin-top:.7em;max-width:23ch">One flame, seen in two places. One note, tied to the lecture, the book and the question.</p></div></section>
+<section style="height:150vh"></section>
+<section class="paper" id="find"><label for="q">Find a note</label><input id="q" autocomplete="off" spellcheck="false" placeholder="Type a word" value="oxygen">
+<div class="desk"><ul class="list" id="list"></ul><article class="note" id="note" aria-live="polite"></article></div></section>
+<section class="end" id="end"><div class="in"><h2 class="big">Go on</h2><div class="row" style="margin-top:30px"><p class="say">Free for your first notebook.</p><a class="go" href="#find">Start a notebook</a></div>
+<footer><span>Sample page. Marginal is not a real product.</span><span>Pictures: The Met, public domain</span></footer></div></section>
+</main>
+<script src="../data.js"></script>
+<script>{
+const off=(new URLSearchParams(location.search).get('off')||location.hash.slice(1)).split(',');off.forEach(o=>o&&document.documentElement.classList.add('off-'+o));
+if(off.includes('words')){w0.textContent='The smarter way to take notes. Built for modern students.';w1.textContent='Stay organized and boost your productivity.';w2.textContent='Seamlessly connect all of your knowledge in one place.'}
+// search
+let cur=0;const show=n=>{note.innerHTML=n?`<h3>${mark(n.t,q.value.trim())}</h3><p>${mark(n.b,q.value.trim())}</p><ul>${['Heard in','Read in','Asks'].map((k,i)=>`<li><span>${k}</span><b>${mark(n.l[i],q.value.trim())}</b></li>`).join('')}</ul>`:`<h3>Nothing yet for “${esc(q.value)}”</h3><p>Try a subject, a book or a word from the lecture.</p>`};
+const draw=()=>{const r=find(q.value);if(!r.includes(NOTES[cur]))cur=r[0]?NOTES.indexOf(r[0]):cur;list.innerHTML=r.map(n=>`<li><button data-i="${NOTES.indexOf(n)}" aria-current="${NOTES[cur]===n}"><b>${mark(n.t,q.value.trim())}</b><span>${n.d}</span><span>${n.s}</span></button></li>`).join('');show(r.length?NOTES[cur]:null)};
+q.oninput=draw;list.onclick=e=>{const b=e.target.closest('button');if(b){cur=+b.dataset.i;draw();list.querySelector('[aria-current=true]').focus()}};draw();
+// pictures
+const cv=document.querySelector('canvas'),gl=cv.getContext('webgl',{antialias:false}),small=innerWidth<800,calm=matchMedia('(prefers-reduced-motion:reduce)').matches,plain=off.includes('transition');
+const VS='attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}',FS=`precision highp float;
+uniform sampler2D A,AL,B,BL;uniform vec2 R;uniform vec4 ra,rb;uniform float drain,hole,fill,plain,t;uniform vec2 sp;
+float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
+float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
+void main(){vec2 v=gl_FragCoord.xy/R;v.y=1.-v.y;
+vec2 ua=ra.xy+(v-.5)*ra.zw,ub=rb.xy+(v-.5)*rb.zw;
+vec3 a=texture2D(A,ua).rgb,b=texture2D(B,ub).rgb;float la=texture2D(AL,ua).r,lb=texture2D(BL,ub).r;
+vec3 night=vec3(.035,.035,.045),chalk=vec3(.93,.90,.84);
+if(plain>.5){gl_FragColor=vec4(mix(a,b,smoothstep(0.,1.,hole)),1.);return;}
+vec2 q=vec2(v.x*R.x/R.y,v.y);float w=fb(q*3.2),fine=fb(q*26.);
+float lum=dot(a,vec3(.33));
+float da=smoothstep(-.12,.12,drain*1.5-.2-(lum*.55+w*.75));
+vec3 ka=night+chalk*la*(.55+.6*fine);ka=mix(ka,a*la*1.9,.25);
+vec3 ca=mix(a,ka,da);ca+=chalk*.5*la*da*(1.-da)*4.*.6;
+float db=1.-smoothstep(-.14,.14,fill*1.6-.2-((1.-dot(b,vec3(.33)))*.5+w*.8));
+vec3 kb=night+chalk*lb*(.5+.6*fine);vec3 cb=mix(b,kb,db);
+float d=length((v-sp)*vec2(R.x/R.y,1.))+(w-.5)*.42+(fine-.5)*.09;float rad=hole*2.5-.2;
+float m=1.-smoothstep(rad-.012,rad+.012,d);
+float rim=exp(-abs(d-rad)*26.)*step(.001,hole)*step(hole,.999);
+vec3 c=mix(ca,cb,m);float star=step(.985,h(floor(gl_FragCoord.xy/2.)))*rim;
+c+=vec3(1.,.86,.6)*(rim*.16+star*.9);gl_FragColor=vec4(c,1.);}`;
+if(gl&&!off.includes('picture')){
+const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o},P=gl.createProgram();
+gl.attachShader(P,sh(gl.VERTEX_SHADER,VS));gl.attachShader(P,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(P);gl.useProgram(P);
+gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.bindAttribLocation(P,0,'a');gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+const U=k=>gl.getUniformLocation(P,k),u={};['A','AL','B','BL','R','ra','rb','drain','hole','fill','plain','sp'].forEach(k=>u[k]=U(k));
+const T={},names=['book','candle','study'];let ready=0;
+const load=(k,f)=>new Promise(r=>{const i=new Image;i.onload=()=>{const x=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,x);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,i);[[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]].forEach(([a,b])=>gl.texParameteri(gl.TEXTURE_2D,a,b));T[k]={x,ar:i.width/i.height};r()};i.src=`../assets/${f}${small?'-s':''}.jpg`});
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ease=x=>x*x*(3-2*x),seg=(s,a,b)=>clamp((s-a)/(b-a)),mixv=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
+// camera: centre x, centre y, share of the picture's width
+const cam={book:[[.5,.25,1],[.16,.62,.56]],candle:[[.66,.36,.6],[.5,.33,1]],study:[[.55,.45,.62],[.5,.52,1]]};
+const rect=(k,t)=>{let [x,y,w]=mixv(cam[k][0],cam[k][1],ease(t));const ar=T[k].ar,vr=cv.width/cv.height;let hh=w*ar/vr;const m=k==='book'&&vr<1?.94:1;if(vr<1){hh=Math.min(1,Math.max(hh,.62*(w<.8?.8:1)));w=hh*vr/ar}if(hh>m){hh=m;w=hh*vr/ar}return[clamp(x,w/2,1-w/2),clamp(y,hh/2,1-hh/2),w,hh]};
+const size=()=>{const d=Math.min(devicePixelRatio||1,small?1.5:1.5);const w=Math.round(cv.clientWidth*d),h=Math.round(cv.clientHeight*d);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;gl.viewport(0,0,w,h);return true}};
+const set=(a,b,ta,tb,drain,hole,fill)=>{const ra=rect(a,ta),rb=rect(b,tb);[[a,'A'],[a+'L','AL'],[b,'B'],[b+'L','BL']].forEach(([k,n],i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,T[k].x);gl.uniform1i(u[n],i)});
+ const o=a==='book'?[.17,.655]:[.7,.31];gl.uniform2f(u.sp,(o[0]-ra[0])/ra[2]+.5,(o[1]-ra[1])/ra[3]+.5);
+ gl.uniform2f(u.R,cv.width,cv.height);gl.uniform4fv(u.ra,ra);gl.uniform4fv(u.rb,rb);gl.uniform1f(u.drain,drain);gl.uniform1f(u.hole,hole);gl.uniform1f(u.fill,fill);gl.uniform1f(u.plain,plain||calm?1:0);gl.drawArrays(gl.TRIANGLES,0,3)};
+const find_=document.getElementById('find');let S=scrollY/innerHeight,last=-1;const names2=['Bronzino, Portrait of a Young Man, 1530s','Georges de La Tour, The Penitent Magdalen, about 1640','Albrecht Dürer, Saint Jerome in His Study, 1514'];
+const frame=()=>{const g=scrollY/innerHeight;S+=calm?g-S:(g-S)*.13;if(Math.abs(g-S)<.0004)S=g;const rs=size();if(ready&&(S!==last||rs)){last=S;
+ if(S<3.15)set('book','candle',seg(S,.05,1.35),seg(S,1.9,4.2),seg(S,1.35,1.95),seg(S,1.7,2.75),seg(S,2.15,3.05));
+ else set('candle','study',seg(S,1.9,4.2),seg(S,4.4,6),seg(S,3.85,4.4),seg(S,4.15,5),seg(S,4.5,5.3));
+ {const z=find_.getBoundingClientRect();document.documentElement.classList.toggle('onpaper',z.top<40&&z.bottom>40)}cred.style.opacity=find_.getBoundingClientRect().top<innerHeight*.62&&find_.getBoundingClientRect().bottom>innerHeight*.4?0:.72;cred.textContent=names2[S<2.2?0:S<4.5?1:2]}
+ requestAnimationFrame(frame)};
+load('book','book').then(()=>load('bookL','book-line')).then(()=>{T.candle=T.candle||T.book;T.candleL=T.candleL||T.bookL;ready=1;last=-1;return Promise.all([load('candle','candle'),load('candleL','candle-line'),load('study','study'),load('studyL','study-line')])}).then(()=>{last=-1;document.documentElement.dataset.ready=1});
+frame()}else document.documentElement.dataset.ready=1;
+}</script></body></html>
