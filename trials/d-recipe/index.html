@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Marginal</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- github.com/Ilm-Alan/frontend-design, "Swiss" recipe followed to the letter: pure white, one grotesque, one red, hairline grid, left aligned, numerals as composition. -->
+<style>*{box-sizing:border-box;min-width:0}body{margin:0;background:#fff;color:#000;font:18px/1.35 "Helvetica Neue",Helvetica,Arial,sans-serif}
+.g{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));padding:0 24px;column-gap:24px;background:linear-gradient(90deg,#e3e3e3 1px,transparent 1px) 24px 0/calc((100% - 24px)/12) 100%}
+nav{grid-column:1/-1;display:grid;grid-template-columns:subgrid;padding:22px 0;border-bottom:1px solid #000}nav *{grid-column:span 3;color:#000;text-decoration:none;font-weight:700}
+.num{grid-column:1/8;font-size:min(47vw,640px);line-height:.78;font-weight:700;letter-spacing:-.07em;color:#e4002b;margin:50px 0 0 -.05em}
+.r{grid-column:8/-1;padding-top:44px}h1{font-size:clamp(40px,5vw,78px);line-height:.98;letter-spacing:-.04em;margin:0 0 28px}p{margin:0 0 28px;max-width:32em}
+.b{display:inline-block;background:#e4002b;color:#fff;font-weight:700;text-decoration:none;padding:15px 20px}
+ol{grid-column:1/-1;list-style:none;margin:56px 0;padding:0;border-top:1px solid #000}li{display:grid;grid-template-columns:7fr 3fr 2fr;gap:24px;border-bottom:1px solid #000;padding:14px 0;font-weight:700;font-size:24px;letter-spacing:-.02em}li span{font-weight:400;font-size:18px}
+@media(max-width:700px){.num,.r{grid-column:1/-1}nav *{grid-column:span 4}nav a:nth-child(n+3){display:none}li{grid-template-columns:1fr auto;font-size:19px}li span:last-child{display:none}}</style></head><body><div class="g">
+<nav><b>Marginal</b><a href="#l">Notebook</a><a href="#l">How it works</a><a href="#l">Price</a></nav><div class="num" aria-hidden="true">14</div><div class="r"><h1>Notes you can find again</h1><p>Lecture 14. Write by hand or type. Marginal links each page to the lecture, the book and the question it came from.</p><a class="b" href="#l">Start a notebook</a></div><ol id="l"></ol></div>
+<script src="../data.js"></script><script>l.innerHTML=NOTES.map(n=>`<li>${esc(n.t)}<span>${n.s}</span><span>${n.d}</span></li>`).join('');document.documentElement.dataset.ready=1</script></body></html>
