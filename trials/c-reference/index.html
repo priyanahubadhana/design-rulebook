@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Marginal</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<!-- Reference, in one sentence: the enamelled steel card catalogue of a university library in 1962, one drawer pulled out towards you, typed cards, brass-free, handled every day. -->
+<style>
+@font-face{font-family:Cour;src:url(../fonts/courier.woff2)}@font-face{font-family:Barl;src:url(../fonts/barlow.woff2)}
+:root{--steel:#2d5a5e;--deep:#1b3b3f;--lit:#3f7276;--card:#efe3bd;--ink:#22252a;--red:#b8322a}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--steel);color:#f1ecd9;font:18px/1.4 Cour,"Courier New",monospace;overflow-x:clip}
+.face{min-height:100vh;display:grid;grid-template-rows:auto 1fr auto;background:linear-gradient(#35666a,#2a5559)}
+nav{display:flex;gap:30px;padding:20px clamp(18px,4vw,60px);align-items:center;border-bottom:3px solid var(--deep);box-shadow:0 1px #5b8b8e}nav b{margin-right:auto}nav a,nav b{color:inherit;text-decoration:none;font:600 20px Barl,Arial Narrow,sans-serif;padding:12px 0}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(24px,5vw,90px);padding:clamp(26px,4vw,60px) clamp(18px,4vw,60px) 0;align-items:start}
+h1{font:600 clamp(54px,7.6vw,132px)/.88 Barl,Arial Narrow,sans-serif;margin:0 0 24px;letter-spacing:-.012em}
+.top p{margin:0 0 28px;max-width:34ch}
+label{font:600 18px Barl,Arial Narrow,sans-serif;display:block;margin-bottom:6px}
+.frame{background:var(--card);border:7px solid #c6cbc8;border-bottom-color:#8f9896;border-right-color:#a8b0ad;box-shadow:0 2px 0 #123033,inset 0 2px 5px #0005;padding:0 14px;max-width:430px}
+input{width:100%;height:52px;border:0;background:none;font:22px Cour,monospace;color:var(--ink);outline:0}.frame:focus-within{outline:3px solid #fff}
+.drawer{position:relative;height:clamp(420px,58vh,600px);perspective:1100px;perspective-origin:50% -20%}
+.c{--l:clamp(25px,2.1vw,34px);position:absolute;left:0;right:0;top:0;aspect-ratio:5/3.1;background-color:var(--card);background-image:repeating-linear-gradient(transparent 0 calc(var(--l) - 1px),#4c7fa688 calc(var(--l) - 1px) var(--l));background-position:0 calc(var(--l)*2);background-clip:border-box;color:var(--ink);padding:calc(var(--l)*1 + .28em) 5% 0 16%;transform-origin:50% 100%;transition:transform .55s cubic-bezier(.3,.8,.2,1),filter .3s;box-shadow:0 -1px 0 #fff8 inset,0 -3px 9px #0004;border:0;border-radius:3px 3px 0 0;text-align:left;width:100%;cursor:pointer;overflow:hidden;font:clamp(15px,1.25vw,20px)/var(--l) Cour,monospace;display:flex;flex-direction:column;justify-content:flex-start}
+.c::before{content:"";position:absolute;left:13%;top:0;bottom:0;width:2px;background:var(--red);opacity:.6}
+.c::after{content:"";position:absolute;left:0;right:0;top:0;height:calc(var(--l)*2 - 2px);background:var(--card);z-index:-1}
+.c i{position:absolute;bottom:calc(var(--l)*.35);left:50%;width:22px;height:22px;margin-left:-11px;border-radius:50%;background:var(--deep);box-shadow:inset 0 3px 3px #0008}
+.c b{font-weight:700}.c u{position:absolute;left:3%;top:calc(var(--l) + .28em);text-decoration:none}
+.c p{margin:0;font:inherit;max-width:none}.c p+p{margin-top:var(--l)}
+.c:focus-visible{outline:4px solid #fff}
+mark{background:none;color:var(--red);text-decoration:underline;text-underline-offset:4px}
+.lip{position:relative;z-index:9;height:clamp(110px,17vh,170px);background:linear-gradient(#4d8286,#2f5f63 12%,#264e52);box-shadow:0 -10px 24px #0b1f2199,inset 0 2px #7fb0b2;display:flex;align-items:center;justify-content:center;gap:40px}
+.plate{background:var(--card);color:var(--ink);border:8px solid #c6cbc8;padding:8px 26px;font:20px Cour,monospace;box-shadow:0 2px 3px #0007}
+.pull{width:120px;height:34px;background:linear-gradient(#e2e6e4,#8b9593 60%,#c9cfcd);border-radius:3px 3px 17px 17px;box-shadow:0 8px 8px #0006}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}nav a:not(:last-child){display:none}.drawer{height:330px}.c{aspect-ratio:auto;height:262px}.top p{margin-bottom:18px}.c u{display:none}.pull{width:80px}}
+@media(prefers-reduced-motion:reduce){.c{transition:none}}
+</style></head><body><div class="face"><nav><b>Marginal</b><a href="#q">How it works</a><a href="#q">Price</a><a href="#q">Start a notebook</a></nav>
+<div class="top"><div><h1>Notes you can find again</h1><p>Write by hand or type. Marginal files each page under the lecture, the book and the question it came from.</p><label for="q">Look up</label><div class="frame"><input id="q" value="lecture" autocomplete="off" spellcheck="false"></div></div><div class="drawer" id="drawer"></div></div>
+<div class="lip"><div class="pull"></div><div class="plate" id="plate" role="status"></div></div></div>
+<script src="../data.js"></script><script>{
+let top=0,r=[];const code={Biology:'QH<br>581',Statistics:'QA<br>276',History:'D<br>358'};
+const place=()=>[...drawer.children].forEach((c,i)=>{const n=drawer.children.length,k=(i-top+n)%n;c.style.zIndex=n-k;c.style.transform=k===0?'translateY(27%)':`translateY(${27-k*9}%) translateZ(${-k*52}px)`;c.style.filter=`brightness(${1-k*.07})`;c.tabIndex=k<2?0:-1});
+const draw=()=>{const v=q.value.trim();r=find(v);top=0;drawer.innerHTML=(r.length?r:[{t:'No card under that word',s:'History',d:'',b:'Try a subject, a book or a lecture.',l:['','','']}]).map(n=>`<button class="c"><u>${code[n.s]}</u><b>${mark(n.t,v)}</b><p>${mark(n.b,v)}</p><p>${n.l.filter(Boolean).map(x=>mark(x,v)).join('. ')}</p><i></i></button>`).join('');plate.textContent=r.length?`${r.length} ${r.length===1?'card':'cards'}`:'Empty';place()};
+drawer.onclick=e=>{const c=e.target.closest('.c');if(!c)return;const i=[...drawer.children].indexOf(c);top=i===top?(top+1)%drawer.children.length:i;place()};q.oninput=draw;draw();document.documentElement.dataset.ready=1}</script></body></html>
