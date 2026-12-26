@@ -2,6 +2,10 @@
 
 A dated entry after every change: what, why, files. Newest first.
 
+## Trial: the Table in plain lines, 2026-12-26
+
+- After PRIYANSHU's rough diagrams: a line version to press before anything is painted. Two locked bars at the top, scrolls open where they lie, tools follow the view, links between pages, one search, a list, one "Add" button. The painted Table and versions A, B and C are unchanged. Files: `trials/page-table/` (`plain.html`, `plain.css`, `p-*.js`, `README.md`), `CLAUDE.md`.
+
 ## Trial: the Table, 2026-12-26
 
 - The liked drawing, now working: seven tall painted scrolls, silk cloths, pages that unroll in the light, two side by side, Back and Forward, a cord that ties chapters; for phone, iPad with Apple Pencil, and computer. Versions A, B and C are unchanged. Files: `trials/page-table/` (`table.html`, `table.js`, `table.css`, `t-*.js`, `table/`, one font, `README.md`), `CLAUDE.md`.

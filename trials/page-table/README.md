@@ -51,3 +51,15 @@ The next version, built after PRIYANSHU liked its drawing (26 December, 13:38: "
 **Tested, A and B:** phone, small phone, tablet, computer, day and night, touch, turning the phone, 14 pages, long words. The test script named three things that are meant to be so: a sliding press moves a page, quick presses can move it too, and a sliding press on "Show me the difference" scrolls. **Not tested:** a real iPhone, and Safari.
 
 **Verdict:** A and B, 26 December: "Okay, I like it", both, each for its own place. C: open. Which single lessons to keep is not decided, so nothing from here becomes a lesson yet.
+
+## The line version (`plain.html`)
+
+The next Table in plain lines, to press before anything is painted (26 December, from PRIYANSHU's rough diagrams). Nothing in it is approved.
+
+- **Two bars at the top, locked.** The upper one always stays: list, Back, Next, tabs (first the whole table, then every open subject), search, settings. The lower one follows the view: whole table, one subject, one page. A later feature gets a line in `ADD` (`p-bars.js`), and the bars stay as they are.
+- **Every scroll opens where it lies, nothing else moves.** Each place has room for its open canvas. Many pages simply lie smaller; there is no limit. A new subject lies at the edge and the table grows.
+- **Hands:** fingers move and zoom the table, holding lifts a page or a scroll, the mouse pulls a page at once. The Pencil works on pages and bars only.
+- **Pages:** brush, marker, eraser, lasso, text, link (`[[Name]]`), picture, sticky note; the foot shows which pages lead here.
+- **Not in it:** table and voice in "Add", review questions, lines between pages, own order of tools. Nothing is kept after a reload.
+
+Files: `p-data.js` (example pages), `p-ink.js` (strokes), `p-table.js` (table, places, hands), `p-page.js` (one page), `p-bars.js` (upper bar, search, list, settings), `plain.css`.
