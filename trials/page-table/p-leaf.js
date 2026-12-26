@@ -1,7 +1,6 @@
 // A page as it lies on the table: its name and its real text, in letters that stay readable. Larger pages show more text,
 // not only larger letters; from about 350 px on, if all of it fits, the page is shown exactly as it is written.
 const fell = {}, wide = t => fell[t] ??= (g.font = '100px Fell, Georgia, serif', g.measureText(t).width / 100);
-const plain = t => (t || '').replace(/\[\[|\]\]/g, '');
 const wraps = new Map();
 function wrap(t, w) {                               // measured with letters of 27 px
   w = Math.round(w); const k = w + '|' + t; if (wraps.has(k)) return wraps.get(k);
@@ -29,13 +28,13 @@ function makeFace(p, w, h, S) {
   const low = h - q.pad * .7;
   for (const t of inOrder(p)) {
     if (t.img) { const k = Math.min(inner / t.w, w * .6 / t.h, (low - y) / t.h); if (k * t.h > 18) { F.items.push({ img: t, x: q.pad, y, w: t.w * k, h: t.h * k }); y += t.h * k + 4; } else F.more = true; continue; }
-    const y0 = y; for (const l of wrap(plain(t.t), inner * 27 / fs)) { if (y + q.lh > low + 1) { F.more = true; break; } put(l, q.pad, y + fs * .94, fs, 'Garamond', '--ink'); y += q.lh; } y += 3; F.at.push([y0, y, t]); if (F.more) break;
+    const y0 = y; for (const l of wrap(plain(t.t), inner * 27 / fs)) { if (y + q.lh > low + 1) { F.more = true; break; } put(l, q.pad, y + fs * .94, fs, 'Garamond', COLOURS[t.c || 0]); y += q.lh; } y += 3; F.at.push([y0, y, t]); if (F.more) break;
   }
   if (F.more) { const l = F.items[F.items.length - 1]; if (l.t && l.font === 'Garamond') { const over = t => (g.font = `${fs}px Garamond, Georgia, serif`, g.measureText(t).width > inner); let t = l.t.replace(/[\s.,;:]*$/, ''); while (over(t + ' …') && t.includes(' ')) t = t.slice(0, t.lastIndexOf(' ')); l.t = t + ' …'; } }
   const b = bounds(p); if (b && !F.more) { const bw = Math.max(1, b[2] - b[0]), bh = Math.max(1, b[3] - b[1]), k = Math.min(inner / bw, (low - y - 4) / bh, w / 600 * 1.25); if (k * bh > 34) F.ink = { k, x: q.pad - b[0] * k, y: low - bh * k - b[1] * k }; }
   return F;
 }
-const written = p => p.name + p.texts.map(t => (t.t || '') + (t.big ? 1 : 0) + Math.round(t.y) + (t.img ? 'i' : '')).join('|') + p.ink.length;
+const written = p => p.name + p.texts.map(t => (t.t || '') + (t.big ? 1 : 0) + (t.c || 0) + Math.round(t.y) + (t.img ? 'i' : '')).join('|') + p.ink.length;
 function face(f, w, h, S, T) {                      // letters change over quickly, by time, not along the way
   const p = PAGES[f.pid], W = w * S, H = (h - rodOf(S)) * S, sig = [Math.round(W / 3), Math.round(H / 3), written(p)].join(); if (f.sig === sig) return; f.sig = sig; const old = f.face; f.face = makeFace(p, W, H, S);
   if (old && T) { f.old = old; f.turn = 0; Move.play(f, { turn: 1 }, LETTERS, { done: () => { f.old = null; f.turn = 1; } }); } else { f.old = null; f.turn = 1; }
@@ -61,7 +60,7 @@ function drawFace(F, p, w, h, S) {                  // in the middle of a page t
   g.translate(-w / 2, -h / 2); const k = w / F.w; g.scale(k, k); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   if (F.kind === 'page') {
     const m = span(p), z = F.w / m.w; g.scale(z, z); g.translate(-m.x, 0); drawInk(g, p.ink); g.fillStyle = INK[p.name ? '--ink' : '--quiet']; g.font = '56px Fell, Georgia, serif'; g.fillText(p.name || 'New page', 40, 78, 430); g.fillStyle = INK['--ink'];
-    for (const t of p.texts) { if (t.img) { if (t.pic?.complete) g.drawImage(t.pic, t.x, t.y, t.w, t.h); continue; } if (t.sticky) { g.strokeStyle = INK['--ink']; g.lineWidth = 3; g.strokeRect(t.x, t.y, t.w, textHeight(t) + 32); } const big = t.big ? 42 : 27, lh = t.big ? 50 : 36, l = wrap(plain(t.t), (t.w - (t.sticky ? 36 : 0)) * 27 / big), ox = t.sticky ? 18 : 0; g.font = `${big}px Garamond, Georgia, serif`; l.forEach((s, i) => g.fillText(s, t.x + ox, t.y + ox * .9 + lh * i + lh * .73)); }
+    for (const t of p.texts) { if (t.img) { if (t.pic?.complete) g.drawImage(t.pic, t.x, t.y, t.w, t.h); continue; } if (t.sticky) { g.strokeStyle = INK['--ink']; g.lineWidth = 3; g.strokeRect(t.x, t.y, t.w, textHeight(t) + 32); } g.fillStyle = INK[COLOURS[t.c || 0]]; const big = t.big ? 42 : 27, lh = t.big ? 50 : 36, l = wrap(plain(t.t), (t.w - (t.sticky ? 36 : 0)) * 27 / big), ox = t.sticky ? 18 : 0; g.font = `${big}px Garamond, Georgia, serif`; l.forEach((s, i) => g.fillText(s, t.x + ox, t.y + ox * .9 + lh * i + lh * .73)); }
   } else {
     for (const i of F.items) { if (i.img) { if (i.img.pic?.complete) g.drawImage(i.img.pic, i.x, i.y, i.w, i.h); continue; } g.fillStyle = INK[i.c]; g.font = `${i.size}px ${i.font}, Georgia, serif`; g.fillText(i.t, i.x, i.y); }
     if (F.ink) { g.translate(F.ink.x, F.ink.y); g.scale(F.ink.k, F.ink.k); drawInk(g, p.ink); }
@@ -74,14 +73,14 @@ function drawLeaf(f, S, alpha) {
   g.save(); g.translate(f.x, f.y + f.rise * 26); const up = 1 + .04 * f.lift; g.scale(up, up); g.rotate(jag(f.seed, 3, .016) * (1 - f.lift)); g.globalAlpha = alpha * f.a;
   const lw = Math.min(1.7, .7 + px / 110) / S, sheet = rough(w, h, f.seed % 5, 1.6), rod = rodOf(S), A = g.globalAlpha; g.strokeStyle = INK['--ink'];
   if (f.lift > .02) { g.save(); g.globalAlpha *= .3 * f.lift; g.translate(7, 10); g.lineWidth = lw; g.stroke(sheet); g.restore(); }
-  const picked = (choosing && f.s.id === focus && choosing.has(f.pid)) || (sizing && marked === f.key); if (picked) g.strokeStyle = INK['--red'];
+  const picked = choosing && f.s.id === focus && choosing.has(f.pid); if (picked) g.strokeStyle = INK['--red'];
   box(sheet, picked ? lw * 2.2 : lw); for (const k of [-1, 1]) { g.save(); g.translate(0, k * h / 2); box(rough(w + Math.min(14, w * .1), rod, f.seed % 5 + 30 + k, 1.2), lw); g.restore(); }
   const far = soft(px, 20, 28); if (far && f.face) { if (f.old && f.turn < 1) { g.globalAlpha = A * far * (1 - f.turn); drawFace(f.old, p, w, h - rod, S); } g.globalAlpha = A * far * (f.old ? f.turn : 1); drawFace(f.face, p, w, h - rod, S); }
-  if (f.s.id === focus && px > 110) corner(w / 2, h / 2 - rod / 2, S, sizing, A);
+  if (f.s.id === focus && px > 110) corner(w / 2, h / 2 - rod / 2, S, A);
   g.restore();
 }
-function corner(x, y, S, strong, A) {               // the mark to pull: three short strokes in the lower right corner
-  g.globalAlpha = A; g.strokeStyle = INK[strong ? '--red' : '--soft']; g.lineWidth = (strong ? 2.6 : 1.7) / S; g.beginPath(); for (const k of strong ? [8, 14, 20] : [7, 12]) { g.moveTo(x - 4 / S - k / S, y - 4 / S); g.lineTo(x - 4 / S, y - 4 / S - k / S); } g.stroke();
+function corner(x, y, S, A) {                       // the mark to pull: short strokes in the lower right corner
+  g.globalAlpha = A; g.strokeStyle = INK['--soft']; g.lineWidth = 1.7 / S; g.beginPath(); for (const k of [7, 12]) { g.moveTo(x - 4 / S - k / S, y - 4 / S); g.lineTo(x - 4 / S, y - 4 / S - k / S); } g.stroke();
 }
 // the same mark for a whole scroll lies outside its corner, so that it never covers a page
-function outside(x, y, S, strong, A) { const a = 5 / S, l = (strong ? 17 : 11) / S; g.globalAlpha = A; g.strokeStyle = INK[strong ? '--red' : '--soft']; g.lineWidth = (strong ? 3 : 2) / S; g.beginPath(); g.moveTo(x + a, y + a - l); g.lineTo(x + a, y + a); g.lineTo(x + a - l, y + a); g.stroke(); }
+function outside(x, y, S, A) { const a = 5 / S, l = 12 / S; g.globalAlpha = A; g.strokeStyle = INK['--quiet']; g.lineWidth = 2.2 / S; g.beginPath(); g.moveTo(x + a, y + a - l); g.lineTo(x + a, y + a); g.lineTo(x + a - l, y + a); g.stroke(); }

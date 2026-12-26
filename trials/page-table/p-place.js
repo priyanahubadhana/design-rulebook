@@ -5,7 +5,8 @@ const gap = u => clamp(u * .12, 7, 22);              // between two pages in a r
 const BASE = { middle: [588, 530], other: [402, 384] };
 const TILT = { left: -.21, right: .21, lowleft: -.12, lowright: .12, top: 0, middle: 0 }, tilt = s => TILT[s.place] ?? (s.x < 0 ? -.1 : .1);
 const letters = S => clamp(16 * S, 13, 19);         // letters keep a readable size on the screen, near and far
-let VW = 1, VH = 1, TOP = 56, broad = 1, plan = null, focus = null;
+const app = $('#app'), X = e => e.clientX - LEFT;                    // the stage lies right of the icons: everything on it is counted from its own left edge
+let VW = 1, VH = 1, FULL = 1, LEFT = 0, TOP = 56, broad = 1, plan = null, focus = null;
 const cam = { x: 0, y: 0, l: 0, vx: 0, vy: 0, vl: 0, tx: 0, ty: 0, tl: 0 }, rim = { a: 0, b: 0, base: 0 };
 const fresh = s => ({ ...s, o: s.open ? 1 : 0, x: 0, y: 0, w: SHUT_W, h: SHUT_H / 2, kw: 1, kh: 1, pz: 1, whole: false, sizes: {}, list: s.list || LISTS[s.id] });
 const subjects = SUBJECTS.map((s, i) => fresh({ ...s, i }));
@@ -79,11 +80,11 @@ const sync = () => arrange(BACK);
 // on a wide window the scrolls lie broader, as long as the table does not get smaller by it
 function widen() { broad = 1; const s = planned(); for (let b = 1.05; b < 1.62; b += .05) { broad = b; if (planned().S < s.S * .985) { broad = b - .05; break; } } }
 function measure() {
-  VW = innerWidth; VH = innerHeight; TOP = $('header').offsetHeight; const d = Math.min(devicePixelRatio || 1, 3); view.width = VW * d; view.height = VH * d; view.d = d; const keep = subjects.map(s => [s, s.kw, s.kh, s.pz, s.whole, s.sizes]); for (const s of subjects) Object.assign(s, { kw: 1, kh: 1, pz: 1, whole: false, sizes: {} }); lying = null; usual = .1; widen(); usual = planned().S; for (const [s, kw, kh, pz, whole, sizes] of keep) Object.assign(s, { kw, kh, pz, whole, sizes });
+  VW = app.clientWidth; VH = app.clientHeight; FULL = innerHeight; LEFT = app.offsetLeft; TOP = $('header').offsetHeight; const d = Math.min(devicePixelRatio || 1, 3); view.width = VW * d; view.height = VH * d; view.d = d; const keep = subjects.map(s => [s, s.kw, s.kh, s.pz, s.whole, s.sizes]); for (const s of subjects) Object.assign(s, { kw: 1, kh: 1, pz: 1, whole: false, sizes: {} }); lying = null; usual = .1; widen(); usual = planned().S; for (const [s, kw, kh, pz, whole, sizes] of keep) Object.assign(s, { kw, kh, pz, whole, sizes });
   look(focus, true);
 }
 function look(id, now) {                            // the eye goes to one scroll, which then fills the window, or back to the whole table
-  const s = id && by(id), was = focus; focus = s ? id : null; if (was !== focus) { marked = null; sizing = false; }
+  const s = id && by(id); focus = s ? id : null;
   arrange(now ? 0 : s ? UP : BACK, true); if (s) Front.s = s; now ? (Move.stop(Front), Front.t = s ? 1 : 0, Front.s = s || null) : Move.play(Front, { t: s ? 1 : 0 }, s ? UP : BACK, { done: () => { if (!focus) Front.s = null; } }); const to = s ? front(s) : home(); Object.assign(cam, { tx: to.x, ty: to.y, tl: to.l, vx: 0, vy: 0, vl: 0 }); now ? (Move.stop(cam), Object.assign(cam, to)) : Move.play(cam, to, s ? UP : BACK, { press: true }); bar(); wake();
 }
 const atHome = () => { const h = home(); return !focus && Math.abs(cam.tl - h.l) < .05 && Math.hypot(cam.tx - h.x, cam.ty - h.y) * plan.S < 24; };

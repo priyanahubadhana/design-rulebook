@@ -9,7 +9,7 @@ const SUBJECTS = [
   { id: 'physics', name: 'Physics', place: 'lowright' }
 ];
 const TEXTS = {
-  history: { Rome: 'The Colosseum opened in the year 80.\nAbout 50 000 people could sit inside.\n[[Kyoto]] was founded in 794.', Kyoto: 'The capital of Japan for more than a thousand years.', Ships: 'Salt, silk and [[Tea]] came in on the same ships.', Tea: 'First a medicine, then a drink for every day. It came by sea, see [[Ships]].' },
+  history: { Rome: 'The Colosseum opened in the year 80.\nAbout 50 000 people could sit inside.\n[[Kyoto]] was founded in 794.', Kyoto: 'The capital of Japan for more than a thousand years.', Ships: 'Salt, ==silk== and [[Tea]] came in on the same ships.', Tea: 'First a medicine, then a drink for every day. It came by sea, see [[Ships]].' },
   maths: { Circle: 'The way around is [[Pi]] times the way across.', Sets: 'A set is a group. Each thing is in it or not in it.', Primes: '2, 3, 5, 7, 11, 13, 17, 19, 23\nThey never end.', Pi: '3.14159265\nThe digits never repeat.\nSee also: [[Circle]]' },
   physics: { Light: 'About 300 000 km in one second.', Atoms: 'Almost all of an atom is empty space.', Heat: 'Heat goes from warm to cold.', Sound: 'Sound is made of [[Waves]] and needs something to travel through.', Force: 'Force is mass times acceleration.', Waves: 'The wave travels, the water stays.', Magnets: 'Equal ends push each other away.', Time: 'A fast clock ticks more slowly.', Energy: 'It is never lost, it only changes.', Gravity: 'Everything pulls on everything.', Colour: 'White light holds all colours.', Springs: 'Pull twice as far, twice the force.', Moon: 'The moon pulls the sea, so the water rises twice a day. Why? See [[Gravity]].' },
   ideas: { 'One line a day': 'Write one line each evening.', Bridge: 'Lay two pages side by side. What do they share?', Garden: 'Notes grow if I visit them.', Kite: 'A string and the wind. Both are needed.', Map: 'Draw the subject before reading it.', Quiet: 'One hour without the phone.', Ask: 'Why does the [[Moon]] look bigger near the ground?' },
@@ -36,3 +36,8 @@ for (const s in TEXTS) LISTS[s] = Object.keys(TEXTS[s]).map(name => {
   if (NOW.includes(name)) LISTS.now[NOW.indexOf(name)] = id;
   return id;
 });
+// what is kept with a page, and pages that belong together across subjects; all examples
+PAGES['history-Ships'].texts.push({ x: 40, y: 500, w: 520, t: '# The harbour\nThe ships came in with the tide, mostly at night.\n* One ship carried three goods.' }, { x: 40, y: 640, w: 520, t: '# What they carried\n- Salt from the coast\n- Silk from far away\n- Tea, still a medicine then' });
+PAGES['history-Ships'].res = [{ kind: 'book', name: 'A history of silk', note: 'p. 112' }, { kind: 'web', name: 'Map of the winds' }, { kind: 'file', name: 'Ship list, 1690' }]; PAGES['history-Tea'].res = [{ kind: 'book', name: 'The way of tea', note: 'p. 20' }];
+for (const id of ['history-Ships', 'maths-Pi']) PAGES[id].mark = true; for (const id of ['history-Kyoto', 'maths-Primes', 'physics-Heat']) PAGES[id].again = true;
+const PROJECTS = [{ name: 'Talk on the silk road', list: ['history-Ships', 'history-Tea', 'history-Kyoto'] }];
