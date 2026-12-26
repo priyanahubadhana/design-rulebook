@@ -23,3 +23,4 @@ The seven default files (rule P29). Every other file or folder gets one line her
 - `docs/STATE.md`: the live state file and the handoff.
 - `.claude/settings.json`: the safety lock (the settings file), copied once from the plugin's starter (rule I08).
 - `docs/notes/`: notes from exploring and research (rule P27); `hand-over.md` is what the project "Universal Management Rulebook" handed over, `design-layer.md` holds findings on Claude's design tools and `design-book-draft.md` a first draft. Information only, nothing in them is approved.
+- `trials/page-table/`: a small product to try the apple-design skill's lessons by hand, in two versions, and a third (C) that joins them in the Learning Notes look; `table.html` in it is the Table, the next version, with its pictures in `table/`; `plain.html` is the newest Table in plain lines, made from the rough diagrams; a trial, nothing in it is approved.

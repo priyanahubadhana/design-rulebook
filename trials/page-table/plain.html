@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Table, plain version</title>
+<meta name="claude:search" content="A notes table in plain lines to press and try: subjects lie as rolled scrolls on the edge of a round-topped table, several open at once at their own spots, every page opens large to write or type on.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<link rel="stylesheet" href="plain.css">
+</head>
+<body>
+<nav id="col" aria-label="Places"><button class="panel" aria-label="Side panel" aria-expanded="false"></button></nav>
+<div id="app">
+<canvas id="view" aria-hidden="true"></canvas>
+<div id="page" hidden>
+  <div id="paper"></div>
+  <div id="sheet"><p id="from"></p><textarea id="name" rows="1" placeholder="Name" aria-label="Name of the page" spellcheck="false"></textarea><div id="texts"></div><p id="lead"></p></div>
+  <canvas id="ink" aria-hidden="true"></canvas>
+  <i class="rod"></i><i class="rod"></i>
+</div>
+<header>
+  <div id="fixed">
+    <button class="panel" aria-label="Side panel" aria-expanded="false"></button>
+    <button id="ctx" aria-label="Outline, resources, highlights" aria-expanded="false" hidden></button>
+    <button id="back" aria-label="Back"></button>
+    <button id="next" aria-label="Next"></button>
+    <div id="tabs" role="group" aria-label="Open on the table"></div>
+    <button id="plus" aria-label="Open another subject"></button>
+    <i></i>
+    <button id="unfold" aria-label="Show the tools again"></button>
+    <button id="alltabs" aria-label="All open tabs"></button>
+  </div>
+  <div id="tools" role="toolbar" aria-label="Tools"></div>
+</header>
+<div id="own" role="toolbar" aria-label="What the chosen tool can do" hidden></div>
+<div id="tip" hidden></div>
+<aside id="side" hidden aria-label="Side panel"></aside>
+<aside id="context" hidden aria-label="Outline, resources, highlights"></aside>
+<div id="menu" hidden></div>
+<div id="find" hidden><input type="text" placeholder="Pages, words, tools" aria-label="Search pages, words and tools" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><ul></ul></div>
+<input id="file" type="file" accept="image/*" hidden><input id="anyfile" type="file" hidden>
+<nav id="keys" aria-label="Everything on the table"></nav>
+</div>
+<script src="move.js"></script>
+<script src="p-data.js"></script>
+<script src="p-ink.js"></script>
+<script src="p-move.js"></script>
+<script src="p-marks.js"></script>
+<script src="p-frame.js"></script>
+<script src="p-place.js"></script>
+<script src="p-leaf.js"></script>
+<script src="p-table.js"></script>
+<script src="p-page.js"></script>
+<script src="p-bars.js"></script>
+</body>
+</html>
