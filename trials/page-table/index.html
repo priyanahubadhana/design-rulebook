@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loose pages on a table</title>
+<meta name="claude:search" content="A small notes table to try by hand. Torn-out notebook pages lie on old paper; you drag or push them around, lay them on each other to make piles, gather them all into one book with a press and spread them out again. It has two versions, A and B, that move differently, a slow view that marks the way of a page with dots, and a short explanation of the difference. Also called spatial notes, an index card table or a desktop of loose pages.">
+<link rel="stylesheet" href="style.css"></head>
+<body><main>
+<header><h1>Loose pages</h1>
+<div class="bar"><div class="two" role="group" aria-label="Version"><button id="va" aria-pressed="true">Version A</button><button id="vb" aria-pressed="false">Version B</button></div>
+<button id="slow" aria-pressed="false">Slow, with dots</button></div></header>
+<section id="table" aria-label="Table with your pages"><button id="book"><b><span id="name">Make a book</span><small id="count"></small></b></button><canvas id="way" aria-hidden="true"></canvas></section>
+<form id="new"><input id="text" maxlength="56" autocomplete="off" placeholder="Write a new page" aria-label="Write a new page"><button class="go" id="tear"><span class="face">Tear out</span></button></form>
+<p id="say" role="status"></p>
+<section class="read"><h2>What you can do</h2>
+<p>Push a page away, or lay it on another one to make a pile. Tap a pile to leaf through it. Press the book, and all pages go into it. Press it again, and every page goes back to its place.</p>
+<h2>Try each one in A, then in B</h2>
+<ol><li><b>A short push.</b> Give a page a quick push and let go early. Does it slide on, or stop where you let go?</li>
+<li><b>Push it onto a pile.</b> Push a page toward another one, without carrying it all the way. Does it get there?</li>
+<li><b>Over the edge.</b> Pull a page past the edge of the table. Does it stop like at a wall, or give way a little?</li></ol>
+<p class="key">“Slow, with dots” shows what happens. Red dots are your hand, green dots come after you let go. Dots far apart mean fast, dots close together mean slow.</p>
+<details id="diff"><summary>Show me the difference</summary>
+<p>Try both first, so that the names do not decide for you.</p>
+<table><thead><tr><th>When you</th><th>Version A, with the skill</th><th>Version B, without it</th></tr></thead><tbody>
+<tr><td data-l="When you">push and let go early</td><td data-l="Version A">The page keeps the speed of your hand and slides on.</td><td data-l="Version B">It stops where you let go.</td></tr>
+<tr><td data-l="When you">push toward a pile</td><td data-l="Version A">It joins the pile your push was heading for.</td><td data-l="Version B">It joins a pile only when you let go right over it.</td></tr>
+<tr><td data-l="When you">pull past the edge</td><td data-l="Version A">It gives way, less and less.</td><td data-l="Version B">It stops hard.</td></tr>
+<tr><td data-l="When you">watch it land after a push</td><td data-l="Version A">It goes a little too far and settles back.</td><td data-l="Version B">There is nothing to see, it already lies still.</td></tr></tbody></table>
+<h3>The words for it</h3>
+<dl><dt>Momentum</dt><dd>A thing you push goes on by itself, like a sheet of paper that slides over a table.</dd>
+<dt>Projection</dt><dd>At the moment you let go, the app works out where the page would come to rest, and looks if a pile is there.</dd>
+<dt>Spring</dt><dd>The movement that pulls a page to its place, quick at first and then soft. After a push it is slower than Apple’s, because you like things calm.</dd>
+<dt>Rubber band</dt><dd>The further you pull past the edge, the less the page follows.</dd></dl>
+</details>
+<p class="sample">The first pages are examples. Nothing here is saved.</p></section>
+</main><script src="draw.js"></script><script src="kit.js"></script><script src="move.js"></script><script src="app.js"></script></body></html>
