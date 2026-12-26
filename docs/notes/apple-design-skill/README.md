@@ -52,29 +52,28 @@ The author's own example: flick a small video window towards a far corner. Witho
 3. **It says CSS transitions can't be turned round smoothly.** That is too strict: they do turn round from where they are, but lose the speed. The author's own `gestures` skill allows them.
 4. **It makes everything look like Apple if followed fully:** system letters, glass bars, quiet colours. On 23 December PRIYANSHU judged the page made with it "not for me".
 5. **There is no proof that it improves results.** We found descriptions and praise, but no measured test. The 65,400 stars in the screenshot belong to the author's whole collection of skills, not to this one.
-6. **It is still being corrected.** On 13 November the author removed three pieces of advice and fixed one. Copies on other sites may be old.
+6. **It is still being corrected.** On 13 November the author removed two pieces of advice and corrected three others. Copies on other sites may be old.
 
 ## Compared with what we already have
 
-**We found the same ourselves:** open from the thing that was pressed, no bounce after a press, turn round halfway, show the press when the finger lands, a calmer version for people who need it.
+**Most of it we already know.** Our note on smoothness (`learning/topics/04-how-smoothness-works.md` in the project files) took the same lessons from the same Apple talk on 23 December: springs, no bounce after a tap, a little after a flick, catch and turn round, leave the way you came, soft ends, land where the flick was heading. PRIYANSHU has also approved a page where cards can be dragged and flicked: [Satisfying motion demo](https://claude.ai/artifact/Qhcp7ERoLJ4fbfo9CXzeZd).
 
-**New for us, worth learning:**
+**What the skill adds:**
 
-1. **Throwing.** Carry on at the finger's speed and land where the flick was heading. Our movements mostly start from a press, so we have hardly touched this. It fits cards, scrolls, sheets and pages that are pulled by hand.
-2. **When bounce is right.** Only when the hand gave the thing a push. This explains why bounce felt wrong on our pressed buttons, and where it could feel right.
-3. **Soft edges.** A list or scroll that gives a little at its end.
-4. **Letters.** Spacing that changes with size.
+1. **Ready formulas** for two things we only had in words: where a flick would land, and how a soft edge gives way. In our demo a flicked card continues at the finger's speed, but its place is not worked out from the flick.
+2. **Letters.** Spacing that changes with size. We found no such lesson in our notes.
+3. **Sound and vibration.** Three short tests: is the cause clear, does it come at the same instant, is it useful? Our demo has sound, but we found no lesson on it.
 
 **Ours goes further on:** never an empty moment, one surface that carries the words, and movement that comes from the product's own material. The skill does not cover these.
 
 ## Claude's recommendation
 
-Do not install it. Learn the four new points, try "throwing" once on something PRIYANSHU already likes (beside the finished version, never in it), then close this pull request.
+Do not install it. Keep the three additions as a short separate note, then close this pull request without merging.
 
-The case against: without the skill installed, Claude has to be pointed to these notes when it builds something that is dragged or thrown.
+The case against: with the skill installed, Claude would open these rules by itself; our own notes work only when Claude is pointed to them.
 
-If we ever want a skill for this, the author's `gestures` skill is a better fit than this one: it is less than half as long and covers only dragging and throwing. We read it but did not test it.
+If we ever want a skill for dragging and throwing, the author's `gestures` skill looks like the better fit: it is less than half as long and covers only that. We read it but did not test it.
 
 ## How this was checked
 
-Read in full: the skill, its history and the `gestures` skill. Searched for the claims above in Apple's published text of the talks from 2018, 2019, 2023 and 2026. The letter advice (2020 talk) was only looked at briefly. Not done: no new page was built with the skill, and nothing was tried on a real iPhone.
+Read in full: the skill, its history and the `gestures` skill. Searched for the claims above in Apple's published text of the talks from 2018, 2019, 2023 and 2026. The letter advice (2020 talk) was only looked at briefly. Our own notes were searched for the same topics. Not done: no new page was built with the skill, and nothing was tried on a real iPhone.
