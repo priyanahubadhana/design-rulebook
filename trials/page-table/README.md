@@ -11,6 +11,18 @@ Open `index.html` through a small local server (`python3 -m http.server`).
 - Not from the skill: its numbers. They arrive too quickly for PRIYANSHU's taste, so the push is slower. `move.js` says which numbers were chosen and why.
 - Left out: letter spacing and sound. They are not about movement and would blur the comparison.
 
-**Tested:** phone, small phone, tablet, computer, day and night, touch, turning the phone, 14 pages, long words. The test script named three things that are meant to be so: a sliding press moves a page, quick presses can move it too, and a sliding press on "Show me the difference" scrolls. **Not tested:** a real iPhone, and Safari.
+- **Version C** (26 December, after PRIYANSHU liked A and B "each for its place") joins them: B inside a canvas, A outside, one smooth change between. Its own files: `c-move.js` (only the numbers), `c.js`, `c.css`, `world/`. A and B are unchanged; they only got a button to C. The page opens on C; `#a` at the end of the address opens A.
 
-**Verdict:** open. Until PRIYANSHU decides, nothing from here becomes a lesson.
+## Version C
+
+- **Ground decides, not the finger.** A scroll follows the finger the same way everywhere. After letting go, cloth (inside) takes a push away within about 15 to 70 px on the screen; polished wood (outside) lets it slide like A.
+- **The edge.** Below 1100 px/s it always holds a scroll, giving way a little. From there to 1900 px/s the cloth slows it less and less, so there is no sudden switch; from about 1500 px/s it leaves. A circle on the way catches what is pushed into it, up to 20 scrolls. Nothing comes to rest half in, half out.
+- **The view goes along** when a scroll would leave the screen, and moves at the screen's edge while one is carried.
+- **Look:** cut from the approved Learning Notes paintings by `world/make-art.py` (open page, night valley, mill, starry hills, roller wood). No dragon, because it is being repainted. Letters: IM Fell DW Pica and EB Garamond.
+- **Not in it:** piles, tying scrolls together, a new scroll, search, thousands of pages.
+
+**Tested, C:** 24,000 calculated pushes at four sizes of the view (none ends on an edge or off the desk, no strong push speeds up after the finger has left); simulated touch at phone and tablet size; carrying, catching in flight, two-finger zoom, keys, reduced motion, turning the phone; pictures at five screen sizes. The first picture of A was compared with the one before: identical.
+
+**Tested, A and B:** phone, small phone, tablet, computer, day and night, touch, turning the phone, 14 pages, long words. The test script named three things that are meant to be so: a sliding press moves a page, quick presses can move it too, and a sliding press on "Show me the difference" scrolls. **Not tested:** a real iPhone, and Safari.
+
+**Verdict:** A and B, 26 December: "Okay, I like it", both, each for its own place. C: open. Which single lessons to keep is not decided, so nothing from here becomes a lesson yet.
