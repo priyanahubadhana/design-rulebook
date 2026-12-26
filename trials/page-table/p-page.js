@@ -1,16 +1,25 @@
-// One open page: it grows out of its scroll on the table and is written on. The Pencil always writes, fingers move, a press types.
-const pageEl = $('#page'), sheet = $('#sheet'), nameEl = $('#name'), textsEl = $('#texts'), ink = $('#ink'), ig = ink.getContext('2d');
+// One open page: it grows out of its scroll on the table until it is everything below the two bars, and is written on.
+// The words stand in a column of 600 in the middle, the same on every device; the paper has no edge, beside the column is room to draw. The Pencil always writes, fingers move, a press types.
+const pageEl = $('#page'), sheet = $('#sheet'), nameEl = $('#name'), textsEl = $('#texts'), ink = $('#ink'), ig = ink.getContext('2d'), paper = $('#paper'), rods = [...document.querySelectorAll('#page > .rod')];
 const Page = {
   open: null, t: 0, vt: 0, going: 0, tool: null, c: 0, past: [], H: 900, from: null, penSeen: 0,
   v: { x: 0, y: 0, l: 0, vx: 0, vy: 0, vl: 0, tx: 0, ty: 0, tl: 0 },
-  fit() { const rods = 28, w = Math.min(VW - rods - 8, 760, Math.max(620, (VH - TOP) * .95)), s = w / 600; return { s, x: (VW - w) / 2, y: TOP + 22 }; },
-  covers() { const s = Math.exp(this.v.l); return this.v.x < 0 && this.v.x + 600 * s > VW; },
+  loose: { v: 0 },                                  // 0 to 1: how far two fingers have already pulled the page off the window
+  fit() { const s = Math.min(VW / 600, clamp(VW / 1200, .95, 1.25)); return { s, x: (VW - 600 * s) / 2, y: TOP + 20 }; },
+  low() { return Math.log(Math.min(this.fit().s, VW / span(this.open.page).w)); },      // a page drawn wide on a computer can be seen whole on a phone
+  covers() { return !this.loose.v; },
+  // the paper on the screen: at first where the page lies, at the end the whole window below the bars
+  rect() {
+    const t = this.t, f = this.from, q = this.loose.v, v = this.v, s = Math.exp(v.l), m = span(this.open.page), full = { x: -4, y: TOP, w: VW + 8, h: VH - TOP + 24 };
+    if (q) { const c = { x: v.x + m.x * s, y: Math.max(TOP + 6, v.y), w: m.w * s, h: (VH - TOP) * .8 }; for (const k in full) full[k] = mix(full[k], c[k], q); }
+    return { x: mix(f.x, full.x, t), y: mix(f.y, full.y, t), w: mix(f.w, full.w, t), h: mix(f.h, full.h, t) };
+  },
   show(pid, cid) {
     if (this.open) { this.tidy(); this.finish(); } closePanels(); const s = by(cid); if (!s.open) quietly(() => toggle(cid, true));
     const f = leaves.get(cid + ':' + pid), p = PAGES[pid]; this.open = { pid, cid, page: p }; this.tool = null; this.chosen = null; this.past = []; this.going = 1; this.t = .001;
     pageEl.hidden = false; nameEl.value = p.name; const home = p.home && by(p.home); $('#from').textContent = home ? home.name : '';
-    textsEl.textContent = ''; for (const t of p.texts) this.text(t); this.leads(); this.grow(true);
-    const r = leafRect(f), k = r.w / 600, to = this.fit(), v = this.v; Object.assign(v, { x: r.x, y: r.y, l: Math.log(k), vx: 0, vy: 0, vl: 0, tx: to.x, ty: to.y, tl: Math.log(to.s) }); this.from = r;
+    textsEl.textContent = ''; for (const t of p.texts) this.text(t); this.leads(); this.loose.v = 0; Move.stop(this.loose); this.grow(true);
+    const r = leafRect(f), m = span(p), k = r.w / m.w, to = this.fit(), v = this.v; Object.assign(v, { x: r.x - m.x * k, y: r.y, l: Math.log(k), vx: 0, vy: 0, vl: 0, tx: to.x, ty: to.y, tl: Math.log(to.s) }); this.from = r;
     Move.play(v, { x: to.x, y: to.y, l: v.tl }, UP); Move.play(this, { t: 1 }, UP, { press: true }); this.tools(); bar(); Path.note(); wake();
     if (p.fresh && matchMedia('(hover: hover) and (pointer: fine)').matches) nameEl.focus({ preventScroll: true });
   },
@@ -18,26 +27,32 @@ const Page = {
     if (!this.open || this.going < 0) return; document.activeElement?.blur?.(); this.tidy(); this.chosen = null; closePanels(); const { pid, cid, page: p } = this.open; this.live = null;
     if (p.fresh && !p.name && !p.texts.length && !p.ink.length) { const s = by(cid); s.list.splice(s.list.indexOf(pid), 1); delete PAGES[pid]; this.finish(); sync(); Path.note(); return; }
     delete p.fresh; const f = leaves.get(cid + ':' + pid); this.going = -1; const v = this.v; v.vx = v.vy = v.vl = 0;
-    if (!f || !f.s.open || still.matches) return this.finish(); const r = this.from = leafGoal(f); v.tx = r.x; v.ty = r.y; v.tl = Math.log(r.w / 600);
+    if (!f || !f.s.open || still.matches) return this.finish(); const r = this.from = leafGoal(f), m = span(p), k = r.w / m.w; v.tx = r.x - m.x * k; v.ty = r.y; v.tl = Math.log(k);
     Move.play(v, { x: v.tx, y: v.ty, l: v.tl }, BACK); Move.play(this, { t: 0 }, BACK, { press: true, done: () => this.finish() }); again(); row.sig = ''; Path.note(); wake();
   },
-  finish() { if (!this.open) return; this.open = null; Move.stop(this.v); Move.stop(this); this.t = 0; this.going = 0; pageEl.hidden = true; pageEl.className = ''; row.sig = ''; bar.sig = ''; bar(); keys(); wake(); },
+  finish() { if (!this.open) return; this.open = null; Move.stop(this.v); Move.stop(this); this.t = 0; this.loose.v = 0; this.going = 0; pageEl.hidden = true; pageEl.className = ''; row.sig = ''; bar.sig = ''; bar(); keys(); wake(); },
   step(dt) {
     if (!this.open) return false; const v = this.v; let m = false;
     if (!pg.live && !Move.on(v)) m = near(v, 'x', 'vx', v.tx, 9.8, dt, .3) | near(v, 'y', 'vy', v.ty, 9.8, dt, .3) | near(v, 'l', 'vl', v.tl, 9.8, dt, .001);
     this.draw(); return m;
   },
   draw() {
-    const v = this.v, s = Math.exp(v.l), t = this.t, h = mix(this.from.h * 600 / this.from.w, this.H, t); sheet.style.height = h + 'px';
-    sheet.style.transform = `translate(${v.x}px,${v.y}px) scale(${s})`; pageEl.style.opacity = soft(t, 0, .18);
+    const v = this.v, s = Math.exp(v.l), t = this.t, r = this.rect(), rod = mix(8, 13, t), full = t * (1 - this.loose.v), top = r.y - rod / 2 * (1 - full) + 5 * full, sides = full > .98 ? r.y : top + rod / 2; sheet.style.height = this.H + 'px';
+    Object.assign(paper.style, { transform: `translate(${r.x}px,${sides}px)`, width: r.w + 'px', height: r.y + r.h - sides + 'px' }); const edge = mix(7, -9, full);
+    rods.forEach((e, i) => Object.assign(e.style, { transform: `translate(${r.x - edge}px,${i ? r.y + r.h - rod / 2 : top}px)`, width: r.w + 2 * edge + 'px', height: rod + 'px' }));
+    pageEl.style.clipPath = t > .999 && !this.loose.v ? 'none' : `inset(${r.y - rod}px ${VW - r.x - r.w - 12}px ${VH - r.y - r.h - rod}px ${r.x - 12}px)`;
+    sheet.style.transform = `translate(${v.x}px,${v.y}px) scale(${s})`; pageEl.style.opacity = soft(t, 0, .06); sheet.style.opacity = ink.style.opacity = soft(t, .03, .15);      // the paper first, then its words: never two texts over each other
     const d = view.d; if (ink.width !== view.width || ink.height !== view.height) { ink.width = view.width; ink.height = view.height; }
-    ig.setTransform(d, 0, 0, d, 0, 0); ig.clearRect(0, 0, VW, VH); ig.save(); ig.translate(v.x, v.y); ig.scale(s, s); ig.beginPath(); ig.rect(1, 0, 598, h - 8); ig.clip(); drawInk(ig, this.open.page.ink);
+    ig.setTransform(d, 0, 0, d, 0, 0); ig.clearRect(0, 0, VW, VH); ig.save(); ig.translate(v.x, v.y); ig.scale(s, s); drawInk(ig, this.open.page.ink);
     const L = this.loop || (this.chosen && this.chosen.ink.size && (([a, b, c, d]) => [[a, b], [c, b], [c, d], [a, d], [a, b]])(this.frame())); if (L) { ig.strokeStyle = INK['--red']; ig.lineWidth = 2.2 / s; ig.setLineDash([9 / s, 8 / s]); ig.beginPath(); L.forEach((q, i) => i ? ig.lineTo(q[0], q[1]) : ig.moveTo(q[0], q[1])); ig.stroke(); }
     ig.restore();
   },
   // the page has no end: it is always longer than what stands on it
-  grow(now) { const p = this.open.page; let b = 0; for (const t of p.texts) b = Math.max(b, t.y + (t.box ? t.box.offsetHeight : 60)); for (const k of p.ink) for (const q of k.p) b = Math.max(b, q[1]); const min = (VH - TOP - 50) / this.fit().s; const foot = $('#lead').textContent ? $('#lead').offsetHeight + 60 : 0; this.H = Math.max(now ? 0 : this.H, min, b + Math.max(300, foot + 120)); },
-  bounds() { const v = this.v, s = Math.exp(v.tl), w = 600 * s, h = this.H * s, top = TOP + 22; v.tx = w <= VW - 20 ? (VW - w) / 2 : clamp(v.tx, VW - w - 20, 20); v.ty = clamp(v.ty, Math.min(top, VH - 22 - h), top); },
+  grow(now) { const p = this.open.page; let b = 0; for (const t of p.texts) b = Math.max(b, t.y + (t.box ? t.box.offsetHeight : 60)); for (const k of p.ink) for (const q of k.p) b = Math.max(b, q[1]); const min = (VH - TOP - 20) / this.fit().s; const foot = $('#lead').textContent ? $('#lead').offsetHeight + 60 : 0; this.H = Math.max(now ? 0 : this.H, min, b + Math.max(300, foot + 120)); },
+  bounds() {                                        // the column stays in the middle; sideways only as far as something is drawn there
+    const v = this.v, s = Math.exp(v.tl), m = span(this.open.page), h = this.H * s, top = TOP + 20, a = -m.x * s, b = VW - (m.x + m.w) * s;
+    v.tx = b >= a ? clamp((VW - 600 * s) / 2, a, b) : clamp(v.tx, b, a); v.ty = clamp(v.ty, Math.min(top, VH - h), top);
+  },
   text(t) {                                         // one thing on the page: words, a sticky note or a picture
     const box = document.createElement('div'); Object.defineProperty(t, 'box', { value: box, configurable: true, writable: true, enumerable: false }); Object.assign(box.style, { left: t.x + 'px', top: t.y + 'px', width: t.w + 'px' });
     box.className = (t.big ? 'big ' : '') + (t.sticky ? 'sticky' : ''); textsEl.append(box);
@@ -83,10 +98,12 @@ const Page = {
   },
   newText(x, y) {
     const p = this.open.page; this.keep(); this.kept = true; if (y === undefined) { x = 40; y = this.free(); }
-    x = x < 230 ? 40 : Math.min(x, 400); const t = { x, y: Math.max(104, y), w: 560 - x, t: '' }; p.texts.push(t); this.last = t; this.text(t).focus({ preventScroll: true }); this.grow(); wake();
+    const v = this.v, s = Math.exp(v.tl), l = -v.tx / s + 24, r = (VW - v.tx) / s - 24;      // a press in the column writes in the column, beside it right there
+    if (x > -30 && x < 230) x = 40; else if (x <= -30) x = clamp(x, l, Math.max(l, -190)); else if (x <= 600) x = Math.min(x, 400); else x = Math.max(620, Math.min(x, r - 160));
+    const w = x < 0 ? Math.min(420, -24 - x) : x < 600 ? 560 - x : Math.min(420, Math.max(160, r - x)), t = { x, y: Math.max(x < 0 || x > 600 ? 12 : 104, y), w, t: '' }; p.texts.push(t); this.last = t; this.text(t).focus({ preventScroll: true }); this.grow(); wake();
   },
   undo() { const f = this.past.pop(); if (!f) return; const p = this.open.page; p.ink = f.ink; p.texts = f.texts; this.chosen = null; textsEl.textContent = ''; for (const t of p.texts) this.text(t); this.tools(); wake(); },
-  zoomTo(l, sx, sy) { const v = this.v, f = Math.log(this.fit().s); l = clamp(l, f - .9, f + 1.8); const k = Math.exp(l - v.tl); v.tx = sx - (sx - v.tx) * k; v.ty = sy - (sy - v.ty) * k; v.tl = l; },
+  zoomTo(l, sx, sy) { const v = this.v, f = Math.log(this.fit().s); l = clamp(l, this.low() - .5, f + 1.8); const k = Math.exp(l - v.tl); v.tx = sx - (sx - v.tx) * k; v.ty = sy - (sy - v.ty) * k; v.tl = l; },
 };
 function linkTo(name) { const b = document.createElement('button'); b.className = 'link'; b.textContent = name; b.onclick = e => { e.stopPropagation(); const p = Object.values(PAGES).find(q => q.name === name && subjects.some(s => s.list.includes(q.id))); if (!p) return; const s = by(p.home)?.list.includes(p.id) ? by(p.home) : subjects.find(s => s.list.includes(p.id)); Page.show(p.id, s.id); }; return b; }
 nameEl.onchange = () => { renamePage(Page.open.page, nameEl.value.replace(/\n/g, ' ').trim()); keys(); }; nameEl.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); const t = Page.open.page.texts[0]; t ? t.el.focus({ preventScroll: true }) : Page.newText(40, 116); } };
@@ -95,7 +112,7 @@ nameEl.onfocus = () => { Page.tool = null; Page.tools(); }; nameEl.onblur = () =
 // --- fingers, mouse, Pencil on the page ---
 const pp = new Map(), pg = { live: false }; let pr = null, lastPen = -1e9;
 const local = e => { const v = Page.v, s = Math.exp(v.l); return [(e.clientX - v.x) / s, (e.clientY - v.y) / s, e.pressure && e.pointerType === 'pen' ? e.pressure : .5]; };
-const onSheet = e => { const [x, y] = local(e); return x > 0 && x < 600 && y > -8 && y < Page.H; };
+const onSheet = e => { const [x, y] = local(e); return e.clientY > TOP && y > -12; };
 const stop = () => { const v = Page.v; Move.stop(v); v.tx = v.x; v.ty = v.y; v.tl = v.l; v.vx = v.vy = v.vl = 0; };
 function eraseAt(q) { const p = Page.open.page, r = 13, n = p.ink.filter(k => !k.p.some((a, i) => { const b = k.p[i + 1] || a, dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(a[0] + dx * t - q[0], a[1] + dy * t - q[1]) < r; })); if (n.length < p.ink.length) p.ink = n; }
 function startStroke(e) {
@@ -116,7 +133,7 @@ pageEl.addEventListener('pointerdown', e => {
 });
 pageEl.addEventListener('pointermove', e => {
   if (!pp.has(e.pointerId) || !Page.open) return; pp.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY }); const v = Page.v;
-  if (pg.two && pp.size === 2) { const [a, b] = [...pp.values()], t = pg.two, f = Math.log(Page.fit().s), l = clamp(t.l + Math.log((Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1) / t.d), f - 1.6, f + 1.8), k = Math.exp(l - t.l), mx = (a.clientX + b.clientX) / 2, my = (a.clientY + b.clientY) / 2; v.x = v.tx = mx - (t.x - t.vx) * k; v.y = v.ty = my - (t.y - t.vy) * k; v.l = v.tl = l; return wake(); }
+  if (pg.two && pp.size === 2) { const [a, b] = [...pp.values()], t = pg.two, f = Math.log(Page.fit().s), l = clamp(t.l + Math.log((Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1) / t.d), Page.low() - 1.6, f + 1.8), k = Math.exp(l - t.l), mx = (a.clientX + b.clientX) / 2, my = (a.clientY + b.clientY) / 2; v.x = v.tx = mx - (t.x - t.vx) * k; v.y = v.ty = my - (t.y - t.vy) * k; v.l = v.tl = l; Page.loose.v = clamp((Page.low() - l - .06) / .5, 0, 1); return wake(); }
   if (!pr || pr.id !== e.pointerId) return;
   if (pr.mode === 'draw') { if (pr.type === 'pen') lastPen = e.timeStamp; if (pr.drag) { const q = local(e); Page.shift(q[0] - pr.drag[0], q[1] - pr.drag[1]); pr.drag = q; return wake(); } if (Page.loop) { Page.loop.push(local(e)); return wake(); } for (const c of e.getCoalescedEvents?.().length ? e.getCoalescedEvents() : [e]) { const q = local(c); if (!pr.stroke) eraseAt(q); else { const p = pr.stroke.p, z = p[p.length - 1]; if (Math.hypot(q[0] - z[0], q[1] - z[1]) > .8) { if (pr.type !== 'pen') q[2] = clamp(.75 - Math.hypot(q[0] - z[0], q[1] - z[1]) / 60, .28, .62) * .35 + z[2] * .65; p.push(q); } } } return wake(); }
   if (pr.mode === 'wait' && Math.hypot(e.clientX - pr.x0, e.clientY - pr.y0) > 9 && !(pr.type === 'mouse' && pr.text)) { pr.mode = 'pan'; pg.live = true; stop(); pr.ox = v.x - e.clientX + pr.x0; pr.oy = v.y - e.clientY + pr.y0; pageEl.setPointerCapture(e.pointerId); }
@@ -124,7 +141,7 @@ pageEl.addEventListener('pointermove', e => {
 });
 function pageUp(e) {
   if (!pp.delete(e.pointerId) || !Page.open) return; const p = pr && pr.id === e.pointerId ? pr : null;
-  if (pg.two) { if (pp.size < 2) { pg.two = null; pp.clear(); pg.live = false; if (Page.v.l < Math.log(Page.fit().s) - .42) return Page.close(); const f = Math.log(Page.fit().s); if (Page.v.tl < f) Page.zoomTo(f, VW / 2, TOP); Page.bounds(); wake(); } return; }
+  if (pg.two) { if (pp.size < 2) { pg.two = null; pp.clear(); pg.live = false; const f = Page.low(); if (Page.v.l < f - .38) return Page.close(); if (Page.loose.v) Move.play(Page.loose, { v: 0 }, .3); if (Page.v.tl < f) Page.zoomTo(f, VW / 2, TOP); Page.bounds(); wake(); } return; }
   if (!p) return; pr = null; pg.live = false;
   if (p.mode === 'draw') { if (p.type === 'pen') lastPen = e.timeStamp; if (Page.loop) { const l = Page.loop; Page.loop = null; Page.choose(l); } Page.grow(); Page.tools(); }
   else if (p.mode === 'pan') { const s = pushOf(p.log, e.timeStamp), v = Page.v; v.tx += s.x * WOOD; v.ty += s.y * WOOD; Page.bounds(); if (s.speed) Move.fly(v, { x: v.tx, y: v.ty }, s, 1); }
@@ -132,11 +149,11 @@ function pageUp(e) {
   wake();
 }
 pageEl.addEventListener('pointerup', pageUp); pageEl.addEventListener('pointercancel', pageUp);
-pageEl.addEventListener('click', e => {             // a press on the free paper types there; beside the page it goes back to the table
+pageEl.addEventListener('click', e => {             // a press on the free paper types there; back to the table lead Back, the tabs and two fingers
   const t = Page.tapped; Page.tapped = null; if (e.target.classList.contains('link')) return; if (!t || !Page.open || e.timeStamp - lastPen < 900) return;
-  if (!t.on) return Page.close(); if (t.text || Page.tool) return; if (t.typing && !t.naming) { document.activeElement?.blur?.(); return Page.tidy(); }
+  if (!t.on || t.text || Page.tool) return; if (t.typing && !t.naming) { document.activeElement?.blur?.(); return Page.tidy(); }
   const [x, y] = local({ clientX: t.x, clientY: t.y }); Page.newText(x, y - 18);
 });
 for (const n of ['touchstart', 'touchmove']) pageEl.addEventListener(n, e => { if ([...e.changedTouches].some(t => t.touchType === 'stylus')) e.preventDefault(); }, { passive: false });
-pageEl.addEventListener('wheel', e => { if (!Page.open || Page.going < 0) return; const k = e.deltaMode ? 33 : 1, v = Page.v; Move.stop(v); if (e.ctrlKey || e.metaKey) { Page.zoomTo(v.tl - e.deltaY * k * (Math.abs(e.deltaY) < 50 ? .01 : .0022), e.clientX, e.clientY); if (v.tl < Math.log(Page.fit().s) - .42) return Page.close(); } else { v.ty -= e.deltaY * k; v.tx -= e.deltaX * k; } Page.bounds(); wake(); }, { passive: false });
+pageEl.addEventListener('wheel', e => { if (!Page.open || Page.going < 0) return; const k = e.deltaMode ? 33 : 1, v = Page.v; Move.stop(v); if (e.ctrlKey || e.metaKey) { Page.zoomTo(v.tl - e.deltaY * k * (Math.abs(e.deltaY) < 50 ? .01 : .0022), e.clientX, e.clientY); if (v.tl < Page.low() - .42) return Page.close(); clearTimeout(Page.rest); Page.rest = setTimeout(() => { if (Page.open && Page.going > 0 && v.tl < Page.low()) { Page.zoomTo(Page.low(), VW / 2, TOP); Page.bounds(); wake(); } }, 350); } else { v.ty -= e.deltaY * k; v.tx -= e.deltaX * k; } Page.bounds(); wake(); }, { passive: false });
 

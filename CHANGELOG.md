@@ -2,6 +2,10 @@
 
 A dated entry after every change: what, why, files. Newest first.
 
+## Trial: an open page fills the view, 2026-12-26
+
+- PRIYANSHU: "complete full page view instead of just a pop-up". Files: `trials/page-table/` (`p-page.js`, `p-leaf.js`, `p-table.js`, `plain.*`, `README.md`).
+
 ## Trial: the line version shows text, sizes and the passed movements, 2026-12-26
 
 - After pressing it, PRIYANSHU asked to read pages without opening them, to change sizes on the table and in the bar, and for the movements already chosen. Files: `trials/page-table/` (`p-move.js`, `p-place.js`, `p-leaf.js` new; `p-table.js`, `p-page.js`, `p-bars.js`, `plain.*`, `README.md`).

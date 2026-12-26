@@ -11,16 +11,18 @@ function wrap(t, w) {                               // measured with letters of 
 }
 const textHeight = t => wrap(plain(t.t), t.w * 27 / (t.big ? 42 : 27)).length * (t.big ? 50 : 36);
 function bounds(p) { const n = p.ink.length + ':' + p.ink.reduce((a, k) => a + k.p.length + k.p[0][0], 0); if (p.boxed?.n === n) return p.boxed.b; let b = null; for (const k of p.ink) for (const [x, y] of k.p) { b ??= [x, y, x, y]; b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], y); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], y); } p.boxed = { n, b }; return b; }
+// from where to where a page is written: the column of 600, more if something was drawn or typed beside it
+function span(p) { const b = bounds(p); let x = 0, r = 600; if (b) { x = Math.min(x, b[0] - 24); r = Math.max(r, b[2] + 24); } for (const t of p.texts) { x = Math.min(x, t.x - 24); r = Math.max(r, t.x + (t.x > 560 && !t.img && !t.sticky ? Math.min(t.w, Math.max(...wrap(plain(t.t), t.w * 27 / (t.big ? 42 : 27)).map(l => l.length)) * (t.big ? 21 : 13.5)) : t.w) + 24); } return { x, w: r - x }; }
 const inOrder = p => p.texts.slice().sort((a, b) => a.y - b.y);
 const flow = (w, fs) => ({ pad: Math.max(w < 150 ? 4.5 : 6, w * .04), name: Math.max(15, fs * 1.28), lh: fs * 1.19, fs });
 // how high a page must be to show everything on it
 function need(p, w, fs) {
-  if (27 * w / 600 >= fs) { let y = 110; for (const t of p.texts) y = Math.max(y, t.y + (t.img ? t.h : textHeight(t))); const b = bounds(p); return (Math.max(y, b ? b[3] : 0) + 26) * w / 600; }
+  const m = span(p).w; if (27 * w / m >= fs) { let y = 110; for (const t of p.texts) y = Math.max(y, t.y + (t.img ? t.h : textHeight(t))); const b = bounds(p); return (Math.max(y, b ? b[3] : 0) + 26) * w / m; }
   const q = flow(w, fs); let y = q.pad + q.name * 1.2; for (const t of p.texts) y += t.img ? Math.min(t.h * w / 600, w * .6) : wrap(plain(t.t), (w - 2 * q.pad) * 27 / fs).length * q.lh + 3; const b = bounds(p); if (b) y += Math.min(70, (b[3] - b[1]) * w / 600) + 6; return y + q.pad;
 }
 // The face of a page for a size in screen px. Made once for the size it will have, so that words never jump about on the way.
 function makeFace(p, w, h, S) {
-  const real = 27 * w / 600, fits = real >= letters(S) && need(p, w, letters(S)) <= h + 8, fs = Math.max(letters(S), Math.min(real, 21)), F = { w, h, S, items: [] }, put = (t, x, y, size, font, c) => F.items.push({ t, x, y, size, font, c });
+  const real = 27 * w / span(p).w, fits = real >= letters(S) && need(p, w, letters(S)) <= h + 8, fs = Math.max(letters(S), Math.min(real, 21)), F = { w, h, S, items: [] }, put = (t, x, y, size, font, c) => F.items.push({ t, x, y, size, font, c });
   if (w < 96 || h < 42) { F.kind = 'name'; return F; }
   if (fits) { F.kind = 'page'; return F; }
   F.kind = 'flow'; const q = flow(w, fs), inner = w - 2 * q.pad, title = p.name || 'New page', ts = Math.max(q.name * .72, Math.min(q.name, inner / wide(title))); let y = q.pad; put(title, q.pad, y + q.name * .86, ts, 'Fell', p.name ? '--ink' : '--quiet'); y += q.name * 1.2; F.head = y; F.at = [];
@@ -58,7 +60,7 @@ function drawFace(F, p, w, h, S) {                  // in the middle of a page t
   if (F.kind === 'name') { g.fillStyle = INK[p.name ? '--ink' : '--quiet']; name(p.name || 'New', 0, 0, w - 10, Math.max(26, 15 / S), h - 12); g.restore(); return; }
   g.translate(-w / 2, -h / 2); const k = w / F.w; g.scale(k, k); g.textAlign = 'left'; g.textBaseline = 'alphabetic';
   if (F.kind === 'page') {
-    const z = F.w / 600; g.scale(z, z); drawInk(g, p.ink); g.fillStyle = INK[p.name ? '--ink' : '--quiet']; g.font = '56px Fell, Georgia, serif'; g.fillText(p.name || 'New page', 40, 78, 430); g.fillStyle = INK['--ink'];
+    const m = span(p), z = F.w / m.w; g.scale(z, z); g.translate(-m.x, 0); drawInk(g, p.ink); g.fillStyle = INK[p.name ? '--ink' : '--quiet']; g.font = '56px Fell, Georgia, serif'; g.fillText(p.name || 'New page', 40, 78, 430); g.fillStyle = INK['--ink'];
     for (const t of p.texts) { if (t.img) { if (t.pic?.complete) g.drawImage(t.pic, t.x, t.y, t.w, t.h); continue; } if (t.sticky) { g.strokeStyle = INK['--ink']; g.lineWidth = 3; g.strokeRect(t.x, t.y, t.w, textHeight(t) + 32); } const big = t.big ? 42 : 27, lh = t.big ? 50 : 36, l = wrap(plain(t.t), (t.w - (t.sticky ? 36 : 0)) * 27 / big), ox = t.sticky ? 18 : 0; g.font = `${big}px Garamond, Georgia, serif`; l.forEach((s, i) => g.fillText(s, t.x + ox, t.y + ox * .9 + lh * i + lh * .73)); }
   } else {
     for (const i of F.items) { if (i.img) { if (i.img.pic?.complete) g.drawImage(i.img.pic, i.x, i.y, i.w, i.h); continue; } g.fillStyle = INK[i.c]; g.font = `${i.size}px ${i.font}, Georgia, serif`; g.fillText(i.t, i.x, i.y); }

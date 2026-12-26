@@ -116,9 +116,9 @@ function field(x, y, w, size, font, value, done, lines) {
 function rename(s) { const S = scale(), [x, y] = toScreen(s.x - s.w / 2 + 20, s.y - s.h / 2 + 8); const e = field(x, y, (s.w - 40) * S, 40 * S, 'Fell', s.name, t => { if (t) s.name = t; }); e.style.textAlign = 'center'; }
 function smallEdit(f, sx, sy) {
   const p = PAGES[f.pid], r = leafRect(f), F = f.face, k = r.w / F.w, y = (sy - r.y) / k; let t = null;
-  if (F.kind === 'page') t = p.texts.find(t => t.el !== undefined || t.t) && p.texts.find(t => !t.img && y * 600 / F.w > t.y - 14 && y * 600 / F.w < t.y + textHeight(t) + 14); else if (F.kind === 'flow' && y > F.head) t = (F.at.find(q => y < q[1] + 8) || F.at[F.at.length - 1])?.[2];
+  if (F.kind === 'page') t = p.texts.find(t => t.el !== undefined || t.t) && p.texts.find(t => !t.img && y * span(p).w / F.w > t.y - 14 && y * span(p).w / F.w < t.y + textHeight(t) + 14); else if (F.kind === 'flow' && y > F.head) t = (F.at.find(q => y < q[1] + 8) || F.at[F.at.length - 1])?.[2];
   if (!t || t.img) return field(r.x + 5, r.y + 5, r.w - 10, 24, 'Fell', p.name, v => { if (v) renamePage(p, v); again(0); });
-  const fs = Math.max(16, F.kind === 'page' ? 27 * r.w / 600 : letters(scale())); field(r.x + 5, r.y + 5, r.w - 10, fs, 'Garamond', t.t, v => { if (v) t.t = v; else p.texts.splice(p.texts.indexOf(t), 1); again(0); }, Math.max(90, r.h - 10));
+  const fs = Math.max(16, F.kind === 'page' ? 27 * r.w / span(p).w : letters(scale())); field(r.x + 5, r.y + 5, r.w - 10, fs, 'Garamond', t.t, v => { if (v) t.t = v; else p.texts.splice(p.texts.indexOf(t), 1); again(0); }, Math.max(90, r.h - 10));
 }
 // a page that gets a new name keeps its links
 function renamePage(p, name) { const old = p.name; p.name = name; if (old && name && old !== name) for (const q of Object.values(PAGES)) for (const t of q.texts) if (t.t) t.t = t.t.split(`[[${old}]]`).join(`[[${name}]]`); }
@@ -288,7 +288,7 @@ view.addEventListener('pointermove', e => {
 });
 // a page that lies there in full size is written on at once with the Pencil; a smaller one opens first
 const writes = p => p.hit.f && focus === p.hit.s.id && p.hit.f.face?.kind === 'page' && p.type === 'pen';
-const onLeaf = (f, e) => { const r = leafRect(f), k = r.w / 600; return [(e.clientX - r.x) / k, (e.clientY - r.y) / k, e.pressure || .5]; };
+const onLeaf = (f, e) => { const r = leafRect(f), m = span(PAGES[f.pid]), k = r.w / m.w; return [(e.clientX - r.x) / k + m.x, (e.clientY - r.y) / k, e.pressure || .5]; };
 function up(e) {
   if (!pts.delete(e.pointerId)) return; const p = press && press.id === e.pointerId ? press : null;
   if (gesture.two) { if (pts.size < 2) { gesture.two = null; if (pts.size === 1) { const [id, q] = [...pts][0]; press = { id, x: q.x, y: q.y, x0: q.x, y0: q.y, cx: cam.x, cy: cam.y, hit: {}, type: 'touch', mode: 'pan', log: [] }; } zoomedIn(); } }
