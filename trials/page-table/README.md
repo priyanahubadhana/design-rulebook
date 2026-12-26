@@ -57,9 +57,12 @@ The next version, built after PRIYANSHU liked its drawing (26 December, 13:38: "
 The next Table in plain lines, to press before anything is painted (26 December, from PRIYANSHU's rough diagrams). Nothing in it is approved.
 
 - **Two bars at the top, locked.** The upper one always stays: list, Back, Next, tabs (first the whole table, then every open subject), search, settings. The lower one follows the view: whole table, one subject, one page. A later feature gets a line in `ADD` (`p-bars.js`), and the bars stay as they are.
-- **Every scroll opens where it lies, nothing else moves.** Each place has room for its open canvas. Many pages simply lie smaller; there is no limit. A new subject lies at the edge and the table grows.
-- **Hands:** fingers move and zoom the table, holding lifts a page or a scroll, the mouse pulls a page at once. The Pencil works on pages and bars only.
+- **Every scroll opens where it lies, nothing else moves.** A new subject lies at the edge and the table grows. There is no limit to the pages.
+- **Text from above** (26 December, 17:14: "entire page text should be visible from top view too"): a page on the table shows its real text in letters that keep a readable size (13 to 19 px). An opened scroll fills the window, so that nine or ten pages can be read at once on an iPad or computer, about eight on an iPhone.
+- **Size:** the mark in the lower right corner is pulled, for a page in an open scroll, for a scroll on the table. "Size" in the bar: Smaller, Larger, Whole text, Usual size. Neighbours keep their side and only move out as far as it needs; if the table grows much, the eye stays near instead of making every letter small.
+- **Hands:** fingers move and zoom the table, holding lifts a page or a scroll, the mouse pulls a page at once. A page can also be laid on a tab. The Pencil works on pages and bars only.
+- **Movement** (`p-move.js`), only what PRIYANSHU passed: a press plays with version E (even speed, soft stop, 0.72 s, back 0.62 s, letters dark after 0.14 s) and finishes before the next one starts; pages of a subject come 0.085 s apart, closer when there are many; a held thing follows the hand; a throw has version C's numbers. Adapted: pages lie in rows, so a push ends at the nearest free place, without a bounce, and a strong throw is caught by the next scroll on its way.
 - **Pages:** brush, marker, eraser, lasso, text, link (`[[Name]]`), picture, sticky note; the foot shows which pages lead here.
 - **Not in it:** table and voice in "Add", review questions, lines between pages, own order of tools. Nothing is kept after a reload.
 
-Files: `p-data.js` (example pages), `p-ink.js` (strokes), `p-table.js` (table, places, hands), `p-page.js` (one page), `p-bars.js` (upper bar, search, list, settings), `plain.css`.
+Files: `p-data.js` (example pages), `p-ink.js` (strokes), `p-move.js` (movements), `p-place.js` (places and sizes), `p-leaf.js` (a page as it lies there), `p-table.js` (lower bar, drawing, hands), `p-page.js` (one page), `p-bars.js` (upper bar, search, list, settings), `plain.css`.

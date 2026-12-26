@@ -2,6 +2,10 @@
 
 A dated entry after every change: what, why, files. Newest first.
 
+## Trial: the line version shows text, sizes and the passed movements, 2026-12-26
+
+- After pressing it, PRIYANSHU asked to read pages without opening them, to change sizes on the table and in the bar, and for the movements already chosen. Files: `trials/page-table/` (`p-move.js`, `p-place.js`, `p-leaf.js` new; `p-table.js`, `p-page.js`, `p-bars.js`, `plain.*`, `README.md`).
+
 ## Trial: the Table in plain lines, 2026-12-26
 
 - After PRIYANSHU's rough diagrams: a line version to press before anything is painted. Two locked bars at the top, scrolls open where they lie, tools follow the view, links between pages, one search, a list, one "Add" button. The painted Table and versions A, B and C are unchanged. Files: `trials/page-table/` (`plain.html`, `plain.css`, `p-*.js`, `README.md`), `CLAUDE.md`.

@@ -7,38 +7,37 @@ const Page = {
   covers() { const s = Math.exp(this.v.l); return this.v.x < 0 && this.v.x + 600 * s > VW; },
   show(pid, cid) {
     if (this.open) { this.tidy(); this.finish(); } closePanels(); const s = by(cid); if (!s.open) quietly(() => toggle(cid, true));
-    const f = leaves.get(cid + ':' + pid), p = PAGES[pid]; this.open = { pid, cid, page: p }; this.tool = null; this.chosen = null; this.past = []; this.going = 1; this.t = Math.max(.001, still.matches ? 1 : 0); this.vt = 0;
+    const f = leaves.get(cid + ':' + pid), p = PAGES[pid]; this.open = { pid, cid, page: p }; this.tool = null; this.chosen = null; this.past = []; this.going = 1; this.t = .001;
     pageEl.hidden = false; nameEl.value = p.name; const home = p.home && by(p.home); $('#from').textContent = home ? home.name : '';
     textsEl.textContent = ''; for (const t of p.texts) this.text(t); this.leads(); this.grow(true);
     const r = leafRect(f), k = r.w / 600, to = this.fit(), v = this.v; Object.assign(v, { x: r.x, y: r.y, l: Math.log(k), vx: 0, vy: 0, vl: 0, tx: to.x, ty: to.y, tl: Math.log(to.s) }); this.from = r;
-    if (still.matches) Object.assign(v, { x: to.x, y: to.y, l: v.tl }); this.tools(); bar(); Path.note(); wake();
+    Move.play(v, { x: to.x, y: to.y, l: v.tl }, UP); Move.play(this, { t: 1 }, UP, { press: true }); this.tools(); bar(); Path.note(); wake();
     if (p.fresh && matchMedia('(hover: hover) and (pointer: fine)').matches) nameEl.focus({ preventScroll: true });
   },
   close() {
     if (!this.open || this.going < 0) return; document.activeElement?.blur?.(); this.tidy(); this.chosen = null; closePanels(); const { pid, cid, page: p } = this.open; this.live = null;
     if (p.fresh && !p.name && !p.texts.length && !p.ink.length) { const s = by(cid); s.list.splice(s.list.indexOf(pid), 1); delete PAGES[pid]; this.finish(); sync(); Path.note(); return; }
     delete p.fresh; const f = leaves.get(cid + ':' + pid); this.going = -1; const v = this.v; v.vx = v.vy = v.vl = 0;
-    if (!f || still.matches) return this.finish(); const sx = cam.x, sy = cam.y, sl = cam.l; cam.x = cam.tx; cam.y = cam.ty; cam.l = cam.tl; const fx = f.x, fy = f.y, fz = f.z; f.x = f.tx; f.y = f.ty; f.z = f.tz; const r = leafRect(f); cam.x = sx; cam.y = sy; cam.l = sl; f.x = fx; f.y = fy; f.z = fz;
-    v.tx = r.x; v.ty = r.y; v.tl = Math.log(r.w / 600); row.sig = ''; Path.note(); wake();
+    if (!f || !f.s.open || still.matches) return this.finish(); const r = this.from = leafGoal(f); v.tx = r.x; v.ty = r.y; v.tl = Math.log(r.w / 600);
+    Move.play(v, { x: v.tx, y: v.ty, l: v.tl }, BACK); Move.play(this, { t: 0 }, BACK, { press: true, done: () => this.finish() }); again(); row.sig = ''; Path.note(); wake();
   },
-  finish() { if (!this.open) return; this.open = null; this.t = 0; this.going = 0; pageEl.hidden = true; pageEl.className = ''; row.sig = ''; bar.sig = ''; bar(); keys(); wake(); },
+  finish() { if (!this.open) return; this.open = null; Move.stop(this.v); Move.stop(this); this.t = 0; this.going = 0; pageEl.hidden = true; pageEl.className = ''; row.sig = ''; bar.sig = ''; bar(); keys(); wake(); },
   step(dt) {
-    if (!this.open) return false; const v = this.v, w = this.going < 0 ? 11 : 9; let m = false;
-    if (!pg.live) m = spring(v, 'x', 'vx', v.tx, w, dt, .3) | spring(v, 'y', 'vy', v.ty, w, dt, .3) | spring(v, 'l', 'vl', v.tl, w, dt, .001);
-    m = spring(this, 't', 'vt', this.going > 0 ? 1 : 0, w, dt, .003) || m; if (this.going < 0 && this.t < .02) { this.finish(); return true; }
+    if (!this.open) return false; const v = this.v; let m = false;
+    if (!pg.live && !Move.on(v)) m = near(v, 'x', 'vx', v.tx, 9.8, dt, .3) | near(v, 'y', 'vy', v.ty, 9.8, dt, .3) | near(v, 'l', 'vl', v.tl, 9.8, dt, .001);
     this.draw(); return m;
   },
   draw() {
-    const v = this.v, s = Math.exp(v.l), t = this.t, small = 440, h = mix(small, this.H, soft(t, 0, 1)); sheet.style.height = h + 'px';
-    sheet.style.transform = `translate(${v.x}px,${v.y}px) scale(${s})`; pageEl.style.opacity = soft(t, 0, .16);
+    const v = this.v, s = Math.exp(v.l), t = this.t, h = mix(this.from.h * 600 / this.from.w, this.H, t); sheet.style.height = h + 'px';
+    sheet.style.transform = `translate(${v.x}px,${v.y}px) scale(${s})`; pageEl.style.opacity = soft(t, 0, .18);
     const d = view.d; if (ink.width !== view.width || ink.height !== view.height) { ink.width = view.width; ink.height = view.height; }
     ig.setTransform(d, 0, 0, d, 0, 0); ig.clearRect(0, 0, VW, VH); ig.save(); ig.translate(v.x, v.y); ig.scale(s, s); ig.beginPath(); ig.rect(1, 0, 598, h - 8); ig.clip(); drawInk(ig, this.open.page.ink);
     const L = this.loop || (this.chosen && this.chosen.ink.size && (([a, b, c, d]) => [[a, b], [c, b], [c, d], [a, d], [a, b]])(this.frame())); if (L) { ig.strokeStyle = INK['--red']; ig.lineWidth = 2.2 / s; ig.setLineDash([9 / s, 8 / s]); ig.beginPath(); L.forEach((q, i) => i ? ig.lineTo(q[0], q[1]) : ig.moveTo(q[0], q[1])); ig.stroke(); }
     ig.restore();
   },
   // the page has no end: it is always longer than what stands on it
-  grow(now) { const p = this.open.page; let b = 0; for (const t of p.texts) b = Math.max(b, t.y + (t.box ? t.box.offsetHeight : 60)); for (const k of p.ink) for (const q of k.p) b = Math.max(b, q[1]); const min = (VH - TOP - LOW - 50) / this.fit().s; const foot = $('#lead').textContent ? $('#lead').offsetHeight + 60 : 0; this.H = Math.max(now ? 0 : this.H, min, b + Math.max(300, foot + 120)); },
-  bounds() { const v = this.v, s = Math.exp(v.tl), w = 600 * s, h = this.H * s, top = TOP + 22; v.tx = w <= VW - 20 ? (VW - w) / 2 : clamp(v.tx, VW - w - 20, 20); v.ty = clamp(v.ty, Math.min(top, VH - LOW - 22 - h), top); },
+  grow(now) { const p = this.open.page; let b = 0; for (const t of p.texts) b = Math.max(b, t.y + (t.box ? t.box.offsetHeight : 60)); for (const k of p.ink) for (const q of k.p) b = Math.max(b, q[1]); const min = (VH - TOP - 50) / this.fit().s; const foot = $('#lead').textContent ? $('#lead').offsetHeight + 60 : 0; this.H = Math.max(now ? 0 : this.H, min, b + Math.max(300, foot + 120)); },
+  bounds() { const v = this.v, s = Math.exp(v.tl), w = 600 * s, h = this.H * s, top = TOP + 22; v.tx = w <= VW - 20 ? (VW - w) / 2 : clamp(v.tx, VW - w - 20, 20); v.ty = clamp(v.ty, Math.min(top, VH - 22 - h), top); },
   text(t) {                                         // one thing on the page: words, a sticky note or a picture
     const box = document.createElement('div'); Object.defineProperty(t, 'box', { value: box, configurable: true, writable: true, enumerable: false }); Object.assign(box.style, { left: t.x + 'px', top: t.y + 'px', width: t.w + 'px' });
     box.className = (t.big ? 'big ' : '') + (t.sticky ? 'sticky' : ''); textsEl.append(box);
@@ -71,7 +70,7 @@ const Page = {
   remove() { this.keep(); const p = this.open.page, c = this.chosen; p.ink = p.ink.filter(k => !c.ink.has(k)); p.texts = p.texts.filter(t => { if (!c.texts.has(t)) return true; t.box.remove(); return false; }); this.chosen = null; this.tools(); wake(); },
   typing() { const e = document.activeElement; return e && e.tagName === 'TEXTAREA' && pageEl.contains(e) ? e : null; },
   see(e) {                                          // what is typed stays in the upper part, above the keyboard of a phone
-    const touch = matchMedia('(pointer: coarse)').matches, v = this.v, s = Math.exp(v.tl), y = v.ty + (e === nameEl ? 0 : parseFloat(e.parentNode.style.top) * s), b = y + e.offsetHeight * s, low = touch ? TOP + (VH - TOP) * .3 : VH - LOW - 40; let d = 0;
+    const touch = matchMedia('(pointer: coarse)').matches, v = this.v, s = Math.exp(v.tl), y = v.ty + (e === nameEl ? 0 : parseFloat(e.parentNode.style.top) * s), b = y + e.offsetHeight * s, low = touch ? TOP + (VH - TOP) * .3 : VH - 40; let d = 0;
     if (b > low) d = low - b; else if (y < TOP + 10) d = TOP + 10 - y; if (d) { v.ty += d; wake(); }
   },
   write(tool) { if (this.typing()) document.activeElement.blur(); this.tool = tool; if (this.chosen) { this.chosen = null; this.mark(); } this.tools(); },
@@ -97,7 +96,7 @@ nameEl.onfocus = () => { Page.tool = null; Page.tools(); }; nameEl.onblur = () =
 const pp = new Map(), pg = { live: false }; let pr = null, lastPen = -1e9;
 const local = e => { const v = Page.v, s = Math.exp(v.l); return [(e.clientX - v.x) / s, (e.clientY - v.y) / s, e.pressure && e.pointerType === 'pen' ? e.pressure : .5]; };
 const onSheet = e => { const [x, y] = local(e); return x > 0 && x < 600 && y > -8 && y < Page.H; };
-const stop = () => { const v = Page.v; v.tx = v.x; v.ty = v.y; v.tl = v.l; v.vx = v.vy = v.vl = 0; };
+const stop = () => { const v = Page.v; Move.stop(v); v.tx = v.x; v.ty = v.y; v.tl = v.l; v.vx = v.vy = v.vl = 0; };
 function eraseAt(q) { const p = Page.open.page, r = 13, n = p.ink.filter(k => !k.p.some((a, i) => { const b = k.p[i + 1] || a, dx = b[0] - a[0], dy = b[1] - a[1], t = clamp(((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(a[0] + dx * t - q[0], a[1] + dy * t - q[1]) < r; })); if (n.length < p.ink.length) p.ink = n; }
 function startStroke(e) {
   const q = local(e); pg.live = true; stop(); pr.mode = 'draw';
@@ -128,7 +127,7 @@ function pageUp(e) {
   if (pg.two) { if (pp.size < 2) { pg.two = null; pp.clear(); pg.live = false; if (Page.v.l < Math.log(Page.fit().s) - .42) return Page.close(); const f = Math.log(Page.fit().s); if (Page.v.tl < f) Page.zoomTo(f, VW / 2, TOP); Page.bounds(); wake(); } return; }
   if (!p) return; pr = null; pg.live = false;
   if (p.mode === 'draw') { if (p.type === 'pen') lastPen = e.timeStamp; if (Page.loop) { const l = Page.loop; Page.loop = null; Page.choose(l); } Page.grow(); Page.tools(); }
-  else if (p.mode === 'pan') { const l = p.log.filter(q => e.timeStamp - q[0] < 90), a = l[0], b = l[l.length - 1]; if (a && b[0] - a[0] > 8) { const f = 210 / (b[0] - a[0]); Page.v.tx += (b[1] - a[1]) * f; Page.v.ty += (b[2] - a[2]) * f; } Page.bounds(); }
+  else if (p.mode === 'pan') { const s = pushOf(p.log, e.timeStamp), v = Page.v; v.tx += s.x * WOOD; v.ty += s.y * WOOD; Page.bounds(); if (s.speed) Move.fly(v, { x: v.tx, y: v.ty }, s, 1); }
   else if (p.mode === 'wait' && e.type === 'pointerup') Page.tapped = { x: e.clientX, y: e.clientY, on: p.on, text: p.text, typing: p.typing, naming: p.naming, t: e.timeStamp };
   wake();
 }
@@ -139,5 +138,5 @@ pageEl.addEventListener('click', e => {             // a press on the free paper
   const [x, y] = local({ clientX: t.x, clientY: t.y }); Page.newText(x, y - 18);
 });
 for (const n of ['touchstart', 'touchmove']) pageEl.addEventListener(n, e => { if ([...e.changedTouches].some(t => t.touchType === 'stylus')) e.preventDefault(); }, { passive: false });
-pageEl.addEventListener('wheel', e => { if (!Page.open || Page.going < 0) return; const k = e.deltaMode ? 33 : 1, v = Page.v; if (e.ctrlKey || e.metaKey) { Page.zoomTo(v.tl - e.deltaY * k * (Math.abs(e.deltaY) < 50 ? .01 : .0022), e.clientX, e.clientY); if (v.tl < Math.log(Page.fit().s) - .42) return Page.close(); } else { v.ty -= e.deltaY * k; v.tx -= e.deltaX * k; } Page.bounds(); wake(); }, { passive: false });
+pageEl.addEventListener('wheel', e => { if (!Page.open || Page.going < 0) return; const k = e.deltaMode ? 33 : 1, v = Page.v; Move.stop(v); if (e.ctrlKey || e.metaKey) { Page.zoomTo(v.tl - e.deltaY * k * (Math.abs(e.deltaY) < 50 ? .01 : .0022), e.clientX, e.clientY); if (v.tl < Math.log(Page.fit().s) - .42) return Page.close(); } else { v.ty -= e.deltaY * k; v.tx -= e.deltaX * k; } Page.bounds(); wake(); }, { passive: false });
 

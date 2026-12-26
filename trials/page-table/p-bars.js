@@ -21,7 +21,7 @@ const Search = {
   pick: null,
   show(pick) { closePanels(Search); this.pick = pick || null; const i = $('#find input'); $('#find').hidden = false; i.value = ''; i.placeholder = pick ? 'Link to which page?' : 'Pages, words, tools'; this.fill(); i.focus({ preventScroll: true }); },
   hide() { if ($('#find').hidden) return; $('#find').hidden = true; $('#find input').blur(); this.pick = null; },
-  commands() { return [['New page', () => newPage(focus || 'now')], ['New subject', () => { if (Page.open) Page.close(); newSubject(); }], ['Roll all up', () => { if (Page.open) Page.close(); look(null); rollAll(); }], ['List of all pages', () => List.show()], ['The whole table', () => { if (Page.open) Page.close(); look(null); Path.note(); }], ['Light', () => Settings.look('light')], ['Dark', () => Settings.look('dark')], ['Settings', () => Settings.show()]]; },
+  commands() { return [['New page', () => newPage(focus || 'now')], ['New subject', () => { if (Page.open) Page.close(); newSubject(); }], ['Roll all up', () => { if (Page.open) Page.close(); look(null); rollAll(); }], ['Open all', () => { if (Page.open) Page.close(); look(null); openAll(); }], ['Size', () => { if (Page.open) Page.close(); sizing = true; marked = focus ? null : tabs[tabs.length - 1]; bar(); tableTools(); }], ['List of all pages', () => List.show()], ['The whole table', () => { if (Page.open) Page.close(); look(null); Path.note(); }], ['Light', () => Settings.look('light')], ['Dark', () => Settings.look('dark')], ['Settings', () => Settings.show()]]; },
   fill() {
     const q = $('#find input').value.trim().toLowerCase(), ul = $('#find ul'), out = [], pick = this.pick; ul.textContent = '';
     if (q || pick) {
@@ -60,7 +60,7 @@ $('#file').onchange = e => { const f = e.target.files[0]; e.target.value = ''; i
 
 for (const [id, i] of [['list', 'list'], ['back', 'back'], ['next', 'next'], ['search', 'search'], ['gear', 'gear']]) $('#' + id).innerHTML = svg(ICON[i]);
 $('#list').onclick = () => side.hidden ? List.show() : closePanels(); $('#gear').onclick = () => menu.hidden || menu.kind !== 'gear' ? (menu.kind = 'gear', Settings.show()) : closePanels(); $('#search').onclick = () => $('#find').hidden ? Search.show() : Search.hide();
-$('#back').onclick = () => { closePanels(); Path.step(-1); }; $('#next').onclick = () => { closePanels(); Path.step(1); };
+$('#back').onclick = () => { closePanels(); Move.first(() => Path.step(-1)); }; $('#next').onclick = () => { closePanels(); Move.first(() => Path.step(1)); };
 $('#find input').oninput = () => Search.fill(); view.addEventListener('pointerdown', () => closePanels(), true); pageEl.addEventListener('pointerdown', () => closePanels(), true);
 addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (!$('#find').hidden || !side.hidden || !menu.hidden) return closePanels(); if (Page.open && Page.typing()) { document.activeElement.blur(); return Page.tidy(); } if (Page.open || !atHome()) $('#back').click(); return; }
@@ -75,5 +75,5 @@ addEventListener('keydown', e => {
 function resized() { measure(); if (Page.open) { const f = Page.fit(); Object.assign(Page.v, { tx: f.x, ty: Math.min(f.y, Page.v.ty), tl: Math.log(f.s) }); Page.grow(); Page.bounds(); } wake(); }
 let vw0 = innerWidth; addEventListener('resize', () => { if (Page.open && Page.typing() && innerWidth === vw0) return; vw0 = innerWidth; resized(); });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { readColours(); wake(); }); new MutationObserver(() => { readColours(); wake(); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-const newLetters = () => { for (const k in fell) delete fell[k]; wraps.clear(); wake(); };
-readColours(); measure(); sync(); bar(); document.fonts.ready.then(() => { newLetters(); measure(); }); for (const f of ['20px Fell', '20px Garamond']) document.fonts.load(f).then(newLetters);
+const newLetters = () => { for (const k in fell) delete fell[k]; wraps.clear(); for (const f of leaves.values()) f.sig = ''; arrange(); };
+readColours(); measure(); bar(); document.fonts.ready.then(() => { newLetters(); measure(); }); for (const f of ['20px Fell', '20px Garamond']) document.fonts.load(f).then(newLetters);

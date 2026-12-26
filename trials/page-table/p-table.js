@@ -1,84 +1,7 @@
-// The table: places, drawing, fingers and mouse. One world, one camera. The frame around it is ordinary HTML and never zooms.
-const $ = q => document.querySelector(q), view = $('#view'), g = view.getContext('2d'), tools = $('#tools');
-const LEAF_W = 150, LEAF_H = 110, STEP_X = 186, STEP_Y = 146, HEAD = 78, SHUT_W = 230, SHUT_H = 92;
-const ROOM = { middle: [588, 530], other: [402, 384] };
-// the middle of every place. Every place has room for its open canvas, so open neighbours never cover each other.
-const WIDE = { middle: [0, 0], top: [0, -501], left: [-539, -351], right: [539, -351], lowleft: [-539, 73], lowright: [539, 73] };
-const TALL = { middle: [0, 0], top: [0, -929], left: [-223, -501], right: [223, -501], lowleft: [-223, 501], lowright: [223, 501] };
-// more subjects than six: the table grows at its edge, nobody has to move
-for (let i = 0; i < 60; i++) { const s = i % 2 ? 1 : -1; WIDE['more' + i] = [s * (985 + 446 * (i >> 2)), (i >> 1) % 2 ? -351 : 73]; TALL['more' + i] = [s * 223, 929 + 428 * (i >> 1)]; }
-const tilt = s => TILT[s.place] ?? (plan[s.place][0] < 0 ? -.1 : .1), TILT = { left: -.21, right: .21, lowleft: -.12, lowright: .12, top: 0, middle: 0 };
-const still = matchMedia('(prefers-reduced-motion: reduce)');
-const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t, soft = (v, a, b) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-
-const LOW = 0;
-let VW = 1, VH = 1, TOP = 56, plan = WIDE, dirty = true, focus = null;
-const cam = { x: 0, y: 0, l: 0, vx: 0, vy: 0, vl: 0, tx: 0, ty: 0, tl: 0 };
-const subjects = SUBJECTS.map((s, i) => ({ ...s, i, list: LISTS[s.id], o: s.open ? 1 : 0, vo: 0, x: 0, y: 0, vx: 0, vy: 0 }));
-const by = id => subjects.find(s => s.id === id), tabs = subjects.filter(s => s.open).map(s => s.id), leaves = new Map(), undone = [];
-let held = null;                                   // what a finger has lifted: { leaf } or { subject }
-
-// a calm spring without any bounce; returns true while it still moves
-function spring(o, k, v, to, w, dt, eps) {
-  const d = o[k] - to, c = o[v] + w * d, e = still.matches ? 0 : Math.exp(-w * dt);
-  o[k] = to + (d + c * dt) * e; o[v] = still.matches ? 0 : (o[v] - w * c * dt) * e;
-  if (Math.abs(o[k] - to) < eps && Math.abs(o[v]) < eps * 8) { o[k] = to; o[v] = 0; return false; }
-  return true;
-}
-const scale = () => Math.exp(cam.l), toScreen = (x, y) => [(x - cam.x) * scale() + VW / 2, (y - cam.y) * scale() + (VH + TOP - LOW) / 2], toWorld = (x, y) => [(x - VW / 2) / scale() + cam.x, (y - (VH + TOP - LOW) / 2) / scale() + cam.y];
-// the edge of the table: a round top that holds every place, open or not
-function edges(p) {
-  const R = subjects.map(s => { const [w, h] = room(s), [x, y] = p[s.place]; return [Math.abs(x) + w / 2, y - h / 2, y + h / 2]; }), base = Math.max(...R.map(r => r[2])) + 62, b = base - Math.min(...R.map(r => r[1])) + 74;
-  return { base, b, a: Math.max(...R.map(([x, t]) => (x + 16) / (1 - ((base - t) / b) ** 4) ** .25)) };
-}
-const room = s => ROOM[s.place === 'middle' ? 'middle' : 'other'];
-
-// How the pages lie in a canvas: always in line, as large as the place allows. There is no limit, many pages simply lie smaller.
-function grid(s) {
-  const [w, h] = room(s), n = Math.max(1, s.list.length); let best = { z: 0 };
-  for (let k = 1; k <= n; k++) { const z = Math.min(1, (w - 26) / (k * STEP_X), (h - HEAD - 12) / (Math.ceil(n / k) * STEP_Y)); if (z > best.z + 1e-6) best = { z, k, rows: Math.ceil(n / k) }; }
-  if (best.z === 1) best.k = Math.max(best.k, Math.min(Math.floor((w - 26) / STEP_X), 99));
-  return best;
-}
-function cell(s, i, q = grid(s)) {
-  const [, h] = room(s);
-  return [(i % q.k - (q.k - 1) / 2) * STEP_X * q.z, -h / 2 + HEAD + STEP_Y * q.z * (Math.floor(i / q.k) + .5), q.z];
-}
-function sync() {                                   // give every page in every list its leaf
-  const seen = new Set();
-  for (const s of subjects) { const q = grid(s); s.list.forEach((pid, i) => {
-    const key = s.id + ':' + pid, [tx, ty, tz] = cell(s, i, q); seen.add(key);
-    let f = leaves.get(key);
-    if (!f) leaves.set(key, f = { key, pid, s, x: tx, y: ty, z: s.o > .5 ? tz * .7 : tz, a: s.o > .5 ? 0 : 1, vx: 0, vy: 0, vz: 0, va: 0, lift: 0, vlift: 0, seed: [...key].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) });
-    f.tx = tx; f.ty = ty; f.tz = tz;
-  }); }
-  for (const k of leaves.keys()) if (!seen.has(k)) leaves.delete(k);
-  wake();
-}
-function measure() {
-  VW = innerWidth; VH = innerHeight; TOP = $('header').offsetHeight;
-  const d = Math.min(devicePixelRatio || 1, 3); view.width = VW * d; view.height = VH * d; view.d = d;
-  WIDE.edge = edges(WIDE); TALL.edge = edges(TALL);
-  const fit = p => Math.min(VW / (p.edge.a * 2), (VH - TOP - LOW) / (p.edge.b + 30)), was = plan;
-  plan = fit(WIDE) >= fit(TALL) ? WIDE : TALL;
-  if (was !== plan || !measure.done) { for (const s of subjects) [s.x, s.y] = plan[s.place]; Object.assign(rim, plan.edge); }
-  look(focus, !measure.done || was !== plan); measure.done = true; wake();
-}
-function home() { const e = plan.edge, s = Math.min((VW - 16) / (e.a * 2), (VH - TOP - LOW - 14) / (e.b + 34)); return { x: 0, y: e.base + 17 - e.b / 2, l: Math.log(s) }; }
-function look(id, now) {                            // the camera goes to one canvas, or to the whole table
-  const s = id && by(id); let to = home(); focus = s ? id : null;
-  if (s) { const [w, h] = room(s), [x, y] = plan[s.place]; to = { x, y, l: Math.log(Math.min((VW - 8) / (w + 26), (VH - TOP - LOW - 14) / (h + 20))) }; }
-  cam.tx = to.x; cam.ty = to.y; cam.tl = to.l; if (now) { cam.x = to.x; cam.y = to.y; cam.l = to.l; cam.vx = cam.vy = cam.vl = 0; }
-  bar(); wake();
-}
-const atHome = () => { const h = home(); return Math.abs(cam.tl - h.l) < .05 && Math.hypot(cam.tx - h.x, cam.ty - h.y) * Math.exp(h.l) < 24; };
-
-function toggle(id, open = !by(id).open) {
-  const s = by(id); if (id === 'now' && !open) return; closePanels();
-  s.open = open; const i = tabs.indexOf(id);
-  if (open && i < 0) tabs.push(id); if (!open && i >= 0) tabs.splice(i, 1);
-  if (open) look(id); else if (focus === id) look(null); else { bar(); wake(); }
-}
+// The table itself: the bars' lower row, drawing the scrolls, fingers and mouse. Places are in p-place.js, movements in p-move.js,
+// the pages as they lie there in p-leaf.js. The frame around it is ordinary HTML and never zooms.
+let dirty = true, held = null, sizing = false, marked = null;    // held: what a finger has lifted; marked: whose size is changed
+const undone = [];
 
 // --- the bar ---
 const CROSS = '<svg viewBox="0 0 16 16"><path d="M2.4 2.2 13.7 13.8M13.6 2.4 2.3 13.6"/></svg>';
@@ -89,11 +12,11 @@ function bar() {
   const box = $('#tabs'), old = new Map([...box.children].map(e => [e.dataset.id, e]));
   for (const id of ['table', ...tabs]) {
     let e = old.get(id); old.delete(id);
-    if (!e && id === 'table') { e = document.createElement('div'); e.className = 'tab'; e.dataset.id = id; const go = document.createElement('button'); go.className = 'go all'; go.innerHTML = svg(ICON.table); go.setAttribute('aria-label', 'The whole table'); go.onclick = () => { if (Page.open) Page.close(); look(null); Path.note(); }; e.append(go); }
+    if (!e && id === 'table') { e = document.createElement('div'); e.className = 'tab'; e.dataset.id = id; const go = document.createElement('button'); go.className = 'go all'; go.innerHTML = svg(ICON.table); go.setAttribute('aria-label', 'The whole table'); go.onclick = () => Move.first(() => { if (Page.open) Page.close(); look(null); Path.note(); }); e.append(go); }
     if (!e) {
       const s = by(id); e = document.createElement('div'); e.className = 'tab'; e.dataset.id = id;
-      const go = document.createElement('button'); go.className = 'go'; go.textContent = s.tab || s.name; go.setAttribute('aria-label', 'Go to ' + s.name); go.onclick = () => { if (Page.open) Page.close(); look(id); Path.note(); }; e.append(go);
-      if (id !== 'now') { const x = document.createElement('button'); x.className = 'x'; x.innerHTML = CROSS; x.setAttribute('aria-label', 'Close ' + s.name); x.onclick = () => { if (Page.open && Page.open.cid === id) Page.close(); toggle(id, false); Path.note(); }; e.append(x); }
+      const go = document.createElement('button'); go.className = 'go'; go.textContent = s.tab || s.name; go.setAttribute('aria-label', 'Go to ' + s.name); go.onclick = () => Move.first(() => { if (Page.open) Page.close(); look(id); Path.note(); }); e.append(go);
+      if (id !== 'now') { const x = document.createElement('button'); x.className = 'x'; x.innerHTML = CROSS; x.setAttribute('aria-label', 'Close ' + s.name); x.onclick = () => Move.first(() => { if (Page.open && Page.open.cid === id) Page.close(); toggle(id, false); Path.note(); }); e.append(x); }
     }
     if (id !== 'table') e.firstChild.textContent = by(id).tab || by(id).name;
     e.classList.toggle('on', id === on); e.firstChild.setAttribute('aria-current', id === on); box.append(e);
@@ -107,6 +30,10 @@ function keys() {                                   // the same things for the k
   for (const s of subjects) { add((s.open ? 'Go to ' : 'Open ') + s.name, () => s.open ? look(s.id) : toggle(s.id, true)); if (s.open) s.list.forEach(pid => add(`${PAGES[pid].name || 'New page'}, ${s.name}`, () => Page.show(pid, s.id))); }
 }
 const ICON = {
+  open: 'M3.8 6.2 24.2 6l.1 3.6-20.3.1zM3.8 18.4l20.4-.1.1 3.600-20.400.1zM6.200 9.800l-.1 8.500M22 9.700v8.600M14 11.500v5M11.800 14.600l2.200 2.200 2.300-2.200',
+  size: 'M4.200 12.500V4.200l8.300-.1M4.300 4.300 23.700 23.700M23.800 15.500l-.1 8.300-8.300.1',
+  smaller: 'M5 6.200h18v15.600H5zM10 14l8-.1', larger: 'M5 6.200h18v15.600H5zM10 14l8-.1M14 10v8',
+  whole: 'M7 3.800h14v20.400H7zM10.500 8.500h7M10.500 12h7M10.500 15.500h7M10.500 19h4.500', usual: 'M6 6.500h16v15H6zM11 11.500l3-2.500v9.500',
   undo: 'M10 6 4.5 11.4l5.6 5.4M4.8 11.5c8-.8 17.6-.6 18 5.3.2 4.5-4.8 5.7-10 5.3',
   page: 'M5 4.2 23 3.8v3.4L5 7.4zM5 20.8l18 .2v3.3L5 24zM7 7.4l-.2 13.4M21.2 7.2l.2 13.7M14 10.2v7.6M10.2 14.1l7.7-.200',
   canvas: 'M4 9.8 24 9.5l.2 9-20 .3zM1.6 12l2.3-.1.1 4.7-2.3.1zM24.2 11.8l2.2-.1.1 4.7-2.2.1zM14 11v6.5M10.6 14.3l6.9-.1',
@@ -137,22 +64,48 @@ function row(name, list) {
   for (const b of list) { const e = document.createElement('button'), t = document.createElement('small'); e.innerHTML = b.html || svg(ICON[b.icon || b.id]); t.textContent = b.name; e.append(t); if (b.label) e.setAttribute('aria-label', b.label); if ('on' in b) e.setAttribute('aria-pressed', Boolean(b.on)); e.disabled = Boolean(b.off); e.onpointerdown = ev => { if (document.activeElement?.tagName === 'TEXTAREA') ev.preventDefault(); }; e.onclick = b.go; tools.append(e); }
 }
 function tableTools() {
-  if (Page.open) return;
-  const back = { id: 'undo', name: 'Undo', off: !undone.length, go: undo };
-  if (!focus) { editing = false; choosing = null; row('table', [{ id: 'page', name: 'New page', go: () => newPage('now') }, { id: 'canvas', name: 'New subject', go: newSubject }, { id: 'roll', name: 'Roll all up', off: tabs.length < 2, go: rollAll }, back]); }
-  else row('canvas', [{ id: 'page', name: 'New page', go: () => newPage(focus) }, { id: 'edit', name: 'Small edit', on: editing, go: () => { editing = !editing; choosing = null; tableTools(); wake(); } }, { id: 'many', name: 'Choose', on: Boolean(choosing), go: () => { choosing = choosing ? null : new Set(); editing = false; tableTools(); wake(); } }, { id: 'sort', name: 'Sort A to Z', off: by(focus).list.length < 2, go: sortNames }, { id: 'roll', name: 'Roll up', off: focus === 'now', go: () => { toggle(focus, false); Path.note(); } }, back]);
+  if (Page.open) return; const s = focus && by(focus), T = (id, name, go, x = {}) => ({ id, name, go, ...x });
+  const back = T('undo', 'Undo', undo, { off: !undone.length }), size = T('size', 'Size', () => { sizing = true; editing = false; choosing = null; marked = focus ? null : tabs[tabs.length - 1]; tableTools(); wake(); });
+  if (sizing) return row('size', [T('smaller', 'Smaller', () => resize(-1)), T('larger', 'Larger', () => resize(1)), T('whole', 'Whole text', () => resize('whole')), T('usual', 'Usual size', () => resize(0)), T('many', 'Done', () => { sizing = false; marked = null; tableTools(); wake(); }), back]);
+  if (!s) { editing = false; choosing = null; row('table', [T('page', 'New page', () => newPage('now')), T('canvas', 'New subject', newSubject), T('open', 'Open all', openAll, { off: tabs.length === subjects.length }), T('roll', 'Roll all up', rollAll, { off: tabs.length < 2 }), size, back]); }
+  else row('canvas', [T('page', 'New page', () => newPage(focus)), T('edit', 'Small edit', () => { editing = !editing; choosing = null; tableTools(); wake(); }, { on: editing }), T('many', 'Choose', () => { choosing = choosing ? null : new Set(); editing = false; tableTools(); wake(); }, { on: Boolean(choosing) }), T('sort', 'Sort', sortNames, { off: s.list.length < 2 }), size, T('roll', 'Roll up', () => { toggle(focus, false); Path.note(); }, { off: focus === 'now' }), back]);
 }
-function rollAll() { const was = tabs.slice(1); was.forEach(id => toggle(id, false)); undone.push(() => was.forEach(id => { toggle(id, true); look(null); })); tableTools(); }
+// Size. On the table for one scroll (the marked one), in front for all its pages, or for the one page that was pressed.
+const STEPS = [[1, 1], [1, 2], [1, 3], [2, 3], [2, 4], [3, 5], [3, 7]];
+function remember(s) { const o = { kw: s.kw, kh: s.kh, pz: s.pz, whole: s.whole, sizes: JSON.stringify(s.sizes) }; undone.push(() => Object.assign(s, o, { sizes: JSON.parse(o.sizes) })); }
+function resize(d) {
+  const s = by(focus || marked); if (!s) return; remember(s);
+  if (!focus) {
+    if (d === 0) { s.kw = s.kh = 1; s.pz = 1; s.whole = false; s.sizes = {}; } else if (d === 'whole') { s.whole = !s.whole; s.sizes = {}; }
+    else { s.kw = clamp(s.kw * 1.18 ** d, .7, 3); s.kh = clamp(s.kh * 1.18 ** d, .7, 3); }
+  } else {
+    const f = marked && leaves.get(marked);
+    if (!f) { if (d === 0) { s.pz = 1; s.whole = false; s.sizes = {}; } else if (d === 'whole') { s.whole = !s.whole; s.sizes = {}; } else { s.pz = clamp(s.pz * 1.3 ** d, .35, 3.2); } }
+    else if (d === 0) delete s.sizes[f.pid]; else if (d === 'whole') s.sizes[f.pid] = { c: s.sizes[f.pid]?.c || 1, whole: true };
+    else { const z = s.sizes[f.pid] || {}, c = Math.min(z.c || 1, s.L.k), r = z.r || s.L.spots[s.list.indexOf(f.pid)] && Math.round((s.L.spots[s.list.indexOf(f.pid)].h + GY) / s.L.half); let i = 0; STEPS.forEach((q, j) => { if (Math.abs(q[0] - c) * 2 + Math.abs(q[1] - r) < Math.abs(STEPS[i][0] - c) * 2 + Math.abs(STEPS[i][1] - r)) i = j; }); const n = STEPS[clamp(i + d, 0, STEPS.length - 1)]; s.sizes[f.pid] = { c: n[0], r: n[1] }; }
+  }
+  focus ? again() : settleSize(s); tableTools();
+}
+function settleSize(s) {                              // a scroll on the table has a new size: if the table grew much, the letters stay readable and the eye goes to that scroll
+  const l = Math.log(usual), was = cam.tl; if (planned().S > usual * .93 && was < l + .05) return look(null);
+  arrange(CALM); const S = Math.exp(Math.max(was, l)), see = (VH - TOP) / S, fit = (v, m, size, see) => size + 40 / S > see ? m : clamp(v, m + size / 2 + 20 / S - see / 2, m - size / 2 - 20 / S + see / 2);
+  const x = fit(cam.tx, s.to.x, s.L.W, VW / S), y = s.L.H + 40 / S > see ? s.to.y - s.L.H / 2 - 20 / S + see / 2 : fit(cam.ty, s.to.y, s.L.H, see); cam.tx = x; cam.ty = y; cam.tl = Math.log(S); Move.play(cam, { x, y, l: cam.tl }, CALM); bar();
+}
+function again(T = BACK) {                          // everything lies anew; the eye stays where it was, the whole table stays whole
+  if (atHome()) return look(null); arrange(T); const [x, y] = within(cam.tx, cam.ty, cam.tl); if (Math.hypot(x - cam.tx, y - cam.ty) > .5) { cam.tx = x; cam.ty = y; Move.play(cam, { x, y }, T); }
+}
+function openAll() { const was = subjects.filter(s => !s.open); was.forEach(s => toggle(s.id, true, true)); undone.push(() => was.forEach(s => toggle(s.id, false))); tableTools(); }
+function rollAll() { const was = tabs.slice(1); was.forEach(id => toggle(id, false)); undone.push(() => was.forEach(id => toggle(id, true, true))); tableTools(); }
 function sortNames() { const s = by(focus), was = s.list.slice(); s.list.sort((a, b) => (PAGES[a].name || '~').localeCompare(PAGES[b].name || '~')); undone.push(() => { s.list.splice(0, 1e9, ...was); }); sync(); keys(); tableTools(); }
-function undo() { const f = undone.pop(); if (f) { f(); sync(); bar.sig = ''; bar(); } }
+function undo() { const f = undone.pop(); if (f) { f(); again(); bar.sig = ''; bar(); } }
 function newPage(cid) {
   const s = by(cid), id = 'p' + Date.now().toString(36); PAGES[id] = { id, name: '', home: cid === 'now' ? null : cid, texts: [], ink: [], fresh: true };
   s.list.push(id); sync(); Page.show(id, cid);
 }
 function newSubject() {
   let i = 0; while (subjects.some(s => s.place === 'more' + i)) i++;
-  const id = 's' + Date.now().toString(36), s = { id, name: 'New subject', place: 'more' + i, open: false, i: subjects.length, list: [], o: 0, vo: 0, vx: 0, vy: 0 }; subjects.push(s); [s.x, s.y] = plan[s.place];
-  measure(); toggle(id, true); undone.push(() => { toggle(id, false); subjects.splice(subjects.indexOf(s), 1); measure(); look(null); }); Path.note(); setTimeout(() => rename(s), still.matches ? 0 : 620);
+  const id = 's' + Date.now().toString(36), s = fresh({ id, name: 'New subject', place: 'more' + i, open: false, i: subjects.length, list: [] }); subjects.push(s); arrange(); const [x, y] = plan.spot[s.place]; Object.assign(s, { x, y });
+  toggle(id, true); undone.push(() => { toggle(id, false); subjects.splice(subjects.indexOf(s), 1); look(null); }); Path.note(); setTimeout(() => rename(s), still.matches ? 0 : 860);
 }
 // a small edit: a field exactly over the name or the line on the table
 function field(x, y, w, size, font, value, done, lines) {
@@ -160,62 +113,18 @@ function field(x, y, w, size, font, value, done, lines) {
   let over = false; const end = ok => { if (over) return; over = true; if (ok) done(e.value.trim()); e.remove(); bar.sig = ''; bar(); wake(); };
   e.onblur = () => end(true); e.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Escape') end(false); if (ev.key === 'Enter' && !lines) end(true); }; document.body.append(e); e.focus({ preventScroll: true }); e.select?.(); return e;
 }
-function rename(s) { const [w, h] = room(s), S = scale(), [x, y] = toScreen(s.x - w / 2 + 20, s.y - h / 2 + 12); const e = field(x, y, (w - 40) * S, 46 * S, 'Fell', s.name, t => { if (t) s.name = t; }); e.style.textAlign = 'center'; }
+function rename(s) { const S = scale(), [x, y] = toScreen(s.x - s.w / 2 + 20, s.y - s.h / 2 + 8); const e = field(x, y, (s.w - 40) * S, 40 * S, 'Fell', s.name, t => { if (t) s.name = t; }); e.style.textAlign = 'center'; }
 function smallEdit(f, sx, sy) {
-  const p = PAGES[f.pid], r = leafRect(f), k = r.w / 600, px = (sx - r.x) / k, py = (sy - r.y) / k, t = p.texts.find(t => py > t.y - 14 && py < t.y + textHeight(t) + 14);
-  if (!t || LEAF_W * f.z * scale() < 200) return field(r.x + 6, r.y + r.w * .73 / 2 - 22, r.w - 12, Math.min(34, r.w * .16), 'Fell', p.name, v => { if (v) renamePage(p, v); }).style.textAlign = 'center';
-  field(r.x + t.x * k - 6, r.y + t.y * k - 6, t.w * k + 12, (t.big ? 42 : 27) * k, 'Garamond', t.t, v => { if (v) t.t = v; else p.texts.splice(p.texts.indexOf(t), 1); }, Math.max(90, textHeight(t) * k + 40));
+  const p = PAGES[f.pid], r = leafRect(f), F = f.face, k = r.w / F.w, y = (sy - r.y) / k; let t = null;
+  if (F.kind === 'page') t = p.texts.find(t => t.el !== undefined || t.t) && p.texts.find(t => !t.img && y * 600 / F.w > t.y - 14 && y * 600 / F.w < t.y + textHeight(t) + 14); else if (F.kind === 'flow' && y > F.head) t = (F.at.find(q => y < q[1] + 8) || F.at[F.at.length - 1])?.[2];
+  if (!t || t.img) return field(r.x + 5, r.y + 5, r.w - 10, 24, 'Fell', p.name, v => { if (v) renamePage(p, v); again(0); });
+  const fs = Math.max(16, F.kind === 'page' ? 27 * r.w / 600 : letters(scale())); field(r.x + 5, r.y + 5, r.w - 10, fs, 'Garamond', t.t, v => { if (v) t.t = v; else p.texts.splice(p.texts.indexOf(t), 1); again(0); }, Math.max(90, r.h - 10));
 }
 // a page that gets a new name keeps its links
 function renamePage(p, name) { const old = p.name; p.name = name; if (old && name && old !== name) for (const q of Object.values(PAGES)) for (const t of q.texts) if (t.t) t.t = t.t.split(`[[${old}]]`).join(`[[${name}]]`); }
-const plain = t => (t || '').replace(/\[\[|\]\]/g, '');
-const textHeight = t => wrap(plain(t.t), t.w * 27 / (t.big ? 42 : 27)).length * (t.big ? 50 : 36);
 
 // --- drawing ---
-const jag = (seed, i, m = 1) => ((Math.sin(seed * 12.9898 + i * 78.233) * 43758.5453) % 1) * m;
-function rough(w, h, seed, m) {                     // a box drawn by hand
-  const p = new Path2D(), x = w / 2, y = h / 2, c = [[-x, -y], [x, -y], [x, y], [-x, y]];
-  c.forEach(([a, b], i) => { const [u, v] = c[(i + 1) % 4]; if (!i) p.moveTo(a + jag(seed, 0, m), b + jag(seed, 1, m)); for (const t of [.35, .7]) p.lineTo(mix(a, u, t) + jag(seed, i * 9 + t * 10, m), mix(b, v, t) + jag(seed, i * 7 + t * 20, m)); if (i < 3) p.lineTo(u + jag(seed, i * 5 + 3, m), v + jag(seed, i * 5 + 4, m)); });
-  p.closePath(); return p;
-}
-const LEAVES = [1, 2, 3, 4, 5].map(i => [rough(LEAF_W, LEAF_H, i, 1.8), rough(LEAF_W + 22, 13, i + 20, 1.2), rough(LEAF_W + 22, 13, i + 40, 1.2)]);
-function box(p, w) { g.fillStyle = INK['--bg']; g.fill(p); g.lineWidth = w; g.stroke(p); }
-const fell = {}, wide = t => fell[t] ??= (g.font = '100px Fell, Georgia, serif', g.measureText(t).width / 100);
-function name(t, x, y, w, size, most) {             // a name in one or two lines, never wider than its scroll
-  let lines = [t]; const words = t.split(' ');
-  if (words.length > 1 && wide(t) * size > w) { let b = null; for (let i = 1; i < words.length; i++) { const l = [words.slice(0, i).join(' '), words.slice(i).join(' ')], m = Math.max(...l.map(wide)); if (!b || m < b.m) b = { m, l }; } lines = b.l; }
-  size = Math.min(size, w / Math.max(...lines.map(wide)), most / lines.length);
-  g.font = `${size}px Fell, Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-  lines.forEach((l, i) => g.fillText(l, x, y + (i - (lines.length - 1) / 2) * size * .98 + size * .04));
-}
-const wraps = new Map();
-function wrap(t, w) {
-  const k = w + '|' + t; if (wraps.has(k)) return wraps.get(k);
-  g.font = '27px Garamond, Georgia, serif'; const out = [];
-  for (const para of t.split('\n')) { let l = ''; for (const word of para.split(' ')) { const n = l ? l + ' ' + word : word; if (l && g.measureText(n).width > w) { out.push(l); l = word; } else l = n; } out.push(l); }
-  if (wraps.size > 400) wraps.clear(); wraps.set(k, out); return out;
-}
-function drawLeaf(f, S, alpha) {
-  const p = PAGES[f.pid], z = f.z * (1 + .07 * f.lift), px = LEAF_W * z * S, [b, r1, r2] = LEAVES[f.seed % 5];
-  if (Page.open && Page.open.pid === f.pid && Page.open.cid === f.s.id && Page.t > .5) return;
-  g.save(); g.translate(f.x, f.y); g.rotate(jag(f.seed, 3, .045) * (1 - f.lift)); g.scale(z, z); g.globalAlpha = alpha * f.a;
-  const lw = Math.min(1.7, .7 + px / 90) / S / z; g.strokeStyle = INK['--ink'];
-  if (f.lift > .02) { g.save(); g.globalAlpha *= .3 * f.lift; g.translate(7, 10); g.lineWidth = lw; g.stroke(b); g.restore(); }
-  const picked = choosing && f.s.id === focus && choosing.has(f.pid); if (picked) g.strokeStyle = INK['--red'];
-  box(b, picked ? lw * 2.2 : lw); g.translate(0, -LEAF_H / 2); box(r1, lw); g.translate(0, LEAF_H); box(r2, lw); g.translate(0, -LEAF_H / 2);
-  const near = soft(px, 128, 150), far = soft(px, 26, 38), A = g.globalAlpha, title = p.name || 'New';
-  g.fillStyle = INK[p.name ? '--ink' : '--quiet'];
-  if (near < 1 && far) { g.globalAlpha = A * far * soft(1 - near, .5, 1); name(title, 0, 0, LEAF_W - 14, Math.max(30, 13 / S / z), LEAF_H - 24); }
-  if (near > .5) {
-    g.globalAlpha = A * soft(near, .5, 1); g.save(); g.beginPath(); g.rect(-LEAF_W / 2, -LEAF_H / 2 + 6, LEAF_W, LEAF_H - 12); g.clip(); g.translate(-LEAF_W / 2, -LEAF_H / 2); g.scale(.25, .25);
-    drawInk(g, p.ink); g.fillStyle = INK[p.name ? '--ink' : '--quiet']; g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.font = '56px Fell, Georgia, serif'; g.fillText(title, 40, 78, 430);
-    g.fillStyle = INK['--ink']; for (const t of p.texts) { if (t.img) { if (t.pic?.complete) g.drawImage(t.pic, t.x, t.y, t.w, t.h); continue; } if (t.sticky) { g.strokeStyle = INK['--ink']; g.lineWidth = 3; g.strokeRect(t.x, t.y, t.w, textHeight(t) + 32); } const big = t.big ? 42 : 27, lh = t.big ? 50 : 36, l = wrap(plain(t.t), (t.w - (t.sticky ? 36 : 0)) * 27 / big), ox = t.sticky ? 18 : 0; g.font = `${big}px Garamond, Georgia, serif`; l.forEach((s, i) => g.fillText(s, t.x + ox, t.y + ox * .9 + lh * i + lh * .73)); }
-    g.restore();
-  }
-  g.restore();
-}
 let edge = null, edgeOf = '';
-const rim = { a: 0, b: 0, base: 0, va: 0, vb: 0, vc: 0 };
 function drawEdge(S) {
   const e = rim, sig = [e.a, e.b, e.base].map(Math.round).join();
   if (edgeOf !== sig) {
@@ -227,131 +136,158 @@ function drawEdge(S) {
   g.strokeStyle = INK['--ink']; g.lineWidth = 2 / S; g.stroke(edge[0]); g.stroke(edge[1]);
 }
 function drawSubject(s, S) {
-  const [W, H] = room(s), o = s.o, up = held && held.subject === s ? held.lift : 0, shut = 1 - soft(o, 0, .22), wo = soft(o, 0, .62), ho = soft(o, .12, 1), over = held && held.over === s && held.from !== s;
-  g.save(); g.translate(s.x, s.y); if (up) g.scale(1 + .05 * up, 1 + .05 * up);
+  const o = s.o, up = held && held.subject === s && !held.pull ? held.lift : 0, shut = 1 - soft(o, 0, .22), over = held && held.over === s && held.from !== s, back = Front.s === s ? 1 : 1 - Front.t;
+  if (back < .02) return; g.save(); g.translate(s.x, s.y); if (up) g.scale(1 + .05 * up, 1 + .05 * up);
   if (shut) {
-    g.save(); g.rotate(tilt(s)); g.globalAlpha = shut; g.strokeStyle = INK[over || up > .1 || s === hover ? '--ink' : '--soft']; const lw = (over ? 3.2 : 1.9) / S;
+    g.save(); g.rotate(tilt(s)); g.globalAlpha = shut * back; g.strokeStyle = INK[over || up > .1 || s === hover ? '--ink' : '--soft']; const lw = (over ? 3.2 : 1.9) / S;
     g.translate(-SHUT_W / 2 + 6, 0); box(rough(24, 46, s.i + 60, 2), lw); g.translate(SHUT_W - 12, 0); box(rough(24, 46, s.i + 70, 2), lw); g.translate(-SHUT_W / 2 + 6, 0);
     box(rough(SHUT_W - 34, SHUT_H, s.i + 80, 3), lw); g.fillStyle = INK[over || up > .1 || s === hover ? '--ink' : '--quiet']; name(s.name, 0, 0, SHUT_W - 56, Math.max(46, 17 / S), SHUT_H - 14); g.restore();
   }
   if (o > .001) {
-    const w = mix(SHUT_W, W, wo), h = mix(SHUT_H * .5, H, ho), lw = (over ? 3.4 : 1.9) / S; g.save(); g.rotate(tilt(s) * (1 - wo)); g.globalAlpha = 1 - shut; g.strokeStyle = INK['--ink'];
+    const { w, h } = s, on = sizing && !focus && marked === s.id, lw = (over || on ? 3.4 : 1.9) / S, a = (1 - shut) * back; g.rotate(tilt(s) * (1 - o)); g.globalAlpha = a; g.strokeStyle = INK[on ? '--red' : '--ink'];
     box(rough(w, h, s.i + 5, 3), lw); for (const k of [-1, 1]) { g.save(); g.translate(0, k * h / 2); box(rough(w + 26, 17, s.i + 30 + k, 2), lw); g.restore(); }
-    const px = LEAF_W * grid(s).z * S, far = 1 - soft(px, 26, 38), a = g.globalAlpha * soft(o, .4, .8); g.fillStyle = INK['--ink'];
-    g.globalAlpha = a * (1 - far); name(s.name, 0, -h / 2 + 44, w - 40, clamp(20 / S, 46, 62), 64);
+    const ls = s.list.map(pid => leaves.get(s.id + ':' + pid)).filter(Boolean), px = ls.length ? Math.max(...ls.map(f => f.w)) * S : 99, far = 1 - soft(px, 20, 28); g.fillStyle = INK['--ink'];
+    g.save(); g.beginPath(); g.rect(-w / 2 - 20, -h / 2, w + 40, h); if (o < 1) { g.clip(); const k = w / s.full.w; g.translate(0, -h / 2); g.scale(k, k); g.translate(0, h / 2); }      // while it unrolls, everything on it grows with the sheet
+    g.translate(0, -h / 2); g.globalAlpha = a * (1 - far); name(s.name, 0, 33, s.full.w - 40, clamp(19 / S, 32, 42), 42); g.translate(0, h / 2);
     if (far) { g.globalAlpha = a * far; name(s.name, 0, 0, w - 60, 110, h - 60); }
-    g.save(); g.beginPath(); g.rect(-w / 2 - 20, -h / 2, w + 40, h); if (o < 1) g.clip();
-    const la = soft(o, .45, .95) * (1 - far * .8); if (la > 0) for (const pid of s.list) { const f = leaves.get(s.id + ':' + pid); if (f && !(held && held.leaf === f)) drawLeaf(f, S, la); }
-    g.restore(); g.restore();
+    if (o < 1) g.translate(0, (s.full.h - h) / 2); const la = a * (1 - far * .8); for (const f of ls) if (!(held && held.leaf === f)) drawLeaf(f, S, la);
+    g.restore(); if (!focus && w * S > 90) outside(w / 2 + 13, h / 2 + 8, S, sizing, a);
   }
   g.restore();
 }
 function draw() {
   const d = view.d, S = scale(); g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, VW, VH); if (Page.t > .999 && Page.covers()) return;
-  g.globalAlpha = 1 - .72 * Page.t; view.style.opacity = 1 - .7 * Page.t; g.globalAlpha = 1;
-  g.lineJoin = g.lineCap = 'round'; g.translate(VW / 2, (VH + TOP - LOW) / 2); g.scale(S, S); g.translate(-cam.x, -cam.y);
-  drawEdge(S); for (const s of subjects) if (!(held && held.subject === s)) drawSubject(s, S);
+  view.style.opacity = 1 - .7 * Page.t; g.globalAlpha = 1;
+  g.lineJoin = g.lineCap = 'round'; g.translate(VW / 2, (VH + TOP) / 2); g.scale(S, S); g.translate(-cam.x, -cam.y);
+  g.globalAlpha = 1 - Front.t; drawEdge(S); g.globalAlpha = 1; for (const s of subjects) if (!(held && held.subject === s) && Front.s !== s) drawSubject(s, S);
+  if (Front.s) drawSubject(Front.s, S);
   if (held && held.subject) drawSubject(held.subject, S);
   if (held && held.leaf) { const f = held.leaf; g.save(); g.translate(f.s.x, f.s.y); drawLeaf(f, S, 1); g.restore(); }
 }
 
 // --- time ---
 let last = 0, ticking = false;
+const Front = { s: null, t: 0 };                    // the scroll that fills the window, and how far the others have stepped back
 function wake() { dirty = true; if (!ticking) { ticking = true; last = performance.now(); requestAnimationFrame(tick); } }
 function tick(now) {
-  const dt = Math.min(.034, (now - last) / 1000 || .016); last = now; dirty = false; let m = false;
-  if (!gesture.live) { const e = 1 / scale(); m = spring(cam, 'x', 'vx', cam.tx, 8, dt, .3 * e) | spring(cam, 'y', 'vy', cam.ty, 8, dt, .3 * e) | spring(cam, 'l', 'vl', cam.tl, 8, dt, .0008) || m; }
-  m = spring(rim, 'a', 'va', plan.edge.a, 7, dt, .3) | spring(rim, 'b', 'vb', plan.edge.b, 7, dt, .3) | spring(rim, 'base', 'vc', plan.edge.base, 7, dt, .3) || m;
-  for (const s of subjects) {
-    m = spring(s, 'o', 'vo', s.open ? 1 : 0, 9, dt, .002) || m;
-    if (!(held && held.subject === s)) { const [x, y] = plan[s.place]; m = spring(s, 'x', 'vx', x, 10, dt, .2) | spring(s, 'y', 'vy', y, 10, dt, .2) || m; }
-  }
-  for (const f of leaves.values()) {
-    const up = held && held.leaf === f; if (!up) m = spring(f, 'x', 'vx', f.tx, 12, dt, .1) | spring(f, 'y', 'vy', f.ty, 12, dt, .1) || m;
-    m = spring(f, 'z', 'vz', f.tz, 12, dt, .001) | spring(f, 'a', 'va', 1, 10, dt, .004) | spring(f, 'lift', 'vlift', up ? 1 : 0, 16, dt, .004) || m;
-  }
-  if (held && held.subject) m = spring(held, 'lift', 'vlift', 1, 16, dt, .004) || m;
+  const dt = Math.min(.034, (now - last) / 1000 || .016); last = now; dirty = false; let m = Move.step(dt);
+  if (!gesture.live && !Move.on(cam)) { const e = 1 / scale(); m = near(cam, 'x', 'vx', cam.tx, 9.8, dt, .3 * e) | near(cam, 'y', 'vy', cam.ty, 9.8, dt, .3 * e) | near(cam, 'l', 'vl', cam.tl, 9.8, dt, .0008) || m; }
+  for (const f of leaves.values()) if (f.lift || (held && held.leaf === f)) m = near(f, 'lift', 'vlift', held && held.leaf === f && !held.pull ? 1 : 0, 16, dt, .004) || m;
+  if (held && held.subject) m = near(held, 'lift', 'vlift', 1, 16, dt, .004) || m;
   if (held) m = carry(dt) || m;
-  m = Page.step(dt) || m; draw();
+  m = Page.step(dt) || m; if (!m && !gesture.live) m = faces(); draw();
   if (m || dirty) requestAnimationFrame(tick); else ticking = false;
 }
+function faces() { let n = Move.runs.size; const S = scale(); for (const f of leaves.values()) if (f.s.open) face(f, f.w, f.h, S, 1); return Move.runs.size > n; }   // at rest every page shows as much as its size allows
 
 // --- fingers, mouse, Pencil on the table ---
 const pts = new Map(), gesture = { live: false }; let press = null, hover = null;
 function hit(sx, sy) {
-  const [x, y] = toWorld(sx, sy), S = scale();
-  for (const s of subjects) {
-    const [W, H] = room(s), dx = x - s.x, dy = y - s.y;
+  const [x, y] = toWorld(sx, sy), S = scale(), order = focus ? [by(focus)] : subjects.slice().reverse(), pull = (dx, dy, w, h, px) => dx > w / 2 - px / S && dy > h / 2 - px / S, out = focus ? 0 : (sizing ? 26 : 18) / S;
+  for (const s of order) {
+    const { w: W, h: H } = s, dx = x - s.x, dy = y - s.y;
     if (!s.open) { const c = Math.cos(tilt(s)), q = Math.sin(tilt(s)), u = dx * c + dy * q, v = dy * c - dx * q, pad = Math.max(0, 22 / S - SHUT_H / 2); if (Math.abs(u) < SHUT_W / 2 + 10 && Math.abs(v) < SHUT_H / 2 + 4 + pad) return { s }; continue; }
-    if (Math.abs(dx) > W / 2 + 13 || Math.abs(dy) > H / 2 + 8) continue;
-    for (const pid of s.list) { const f = leaves.get(s.id + ':' + pid); if (Math.abs(dx - f.x) < (LEAF_W / 2 + 10) * f.z && Math.abs(dy - f.y) < (LEAF_H / 2 + 7) * f.z) return { s, f }; }
+    if (!focus && W * S > 90 && dx < W / 2 + 13 + out && dy < H / 2 + 8 + out && dx > W / 2 - out * .6 && dy > H / 2 - out * .6) return { s, pull: true };
+    if (Math.abs(dx) > W / 2 + 13 || Math.abs(dy) > H / 2 + 10) continue;
+    for (const pid of s.list) { const f = leaves.get(s.id + ':' + pid); if (f && Math.abs(dx - f.x) < f.w / 2 + 8 && Math.abs(dy - f.y) < f.h / 2 + 7) return { s, f, pull: Boolean(focus) && f.w * S > 110 && pull(dx - f.x, dy - f.y, f.w, f.h, sizing ? 40 : 30) }; }
     return { s, head: dy < -H / 2 + HEAD };
   }
   return {};
 }
-const leafRect = f => { const [x, y] = toScreen(f.s.x + f.x, f.s.y + f.y), k = scale() * f.z; return { x: x - LEAF_W / 2 * k, y: y - LEAF_H / 2 * k, w: LEAF_W * k }; };
+const rectOf = (s, f, c) => { const k = Math.exp(c.l); return { x: (s.x + f.x - f.w / 2 - c.x) * k + VW / 2, y: (s.y + f.y - f.h / 2 - c.y) * k + (VH + TOP) / 2, w: f.w * k, h: f.h * k }; };
+const leafRect = f => rectOf(f.s, f, cam), leafGoal = f => rectOf(f.s.to || f.s, f.to || f, { x: cam.tx, y: cam.ty, l: cam.tl });     // where it lies, where it will lie
 function lift(p) {
-  const h = p.hit; if (h.f && LEAF_W * h.f.z * scale() > 26) { held = { leaf: h.f, from: h.s, px: p.x, py: p.y, dx: h.f.x - (p.wx - h.s.x), dy: h.f.y - (p.wy - h.s.y) }; }
-  else if (h.s && h.s.id !== 'now' && (!h.s.open || h.head)) held = { subject: h.s, from: h.s, lift: 0, vlift: 0, px: p.x, py: p.y, dx: h.s.x - p.wx, dy: h.s.y - p.wy };
+  const h = p.hit; if (h.f && h.f.w * scale() > 26) { Move.stop(h.f, ['x', 'y', 'w', 'h']); held = { leaf: h.f, from: h.s, px: p.x, py: p.y, dx: h.f.x - (p.wx - h.s.x), dy: h.f.y - (p.wy - h.s.y) }; }
+  else if (h.s && h.s.id !== 'now' && !focus && (!h.s.open || h.head)) { Move.stop(h.s, ['x', 'y']); held = { subject: h.s, from: h.s, lift: 0, vlift: 0, px: p.x, py: p.y, dx: h.s.x - p.wx, dy: h.s.y - p.wy }; }
   else return false;
   p.mode = 'carry'; view.className = 'held'; if (navigator.vibrate) navigator.vibrate(8); wake(); return true;
 }
+// Pulling a corner: the thing follows the finger exactly, its upper left corner stays. What lies around it makes room as soon as it must.
+function pull(p) {
+  const h = p.hit, o = h.f || h.s; remember(h.s); Move.stop(o, ['x', 'y', 'w', 'h']); held = { pull: true, [h.f ? 'leaf' : 'subject']: o, from: h.s, lift: 0, vlift: 0, px: p.x, py: p.y, w0: o.w, h0: o.h, gx: p.wx, gy: p.wy, left: (h.f ? h.s.x : 0) + o.x - o.w / 2, top: (h.f ? h.s.y : 0) + o.y - o.h / 2 };
+  p.mode = 'pull'; view.className = 'held'; wake();
+}
+function pulled() {
+  const [x, y] = toWorld(held.px, held.py), s = held.from, S = scale(), w = held.w0 + x - held.gx, h = held.h0 + y - held.gy;
+  if (held.leaf) {
+    const f = held.leaf, L = s.L; f.w = clamp(w, 90, L.k * L.u - gap(L.u)); f.h = Math.max(44, h); f.x = held.left + f.w / 2 - s.x; f.y = held.top + f.h / 2 - s.y;
+    const c = clamp(Math.round((f.w + gap(L.u)) / L.u), 1, L.k), r = clamp(Math.round((f.h + GY) / L.half), 1, 40), z = s.sizes[f.pid] || {}; if (z.c !== c || z.r !== r) { s.sizes[f.pid] = { c, r }; arrange(CALM); }
+    face(f, f.w, f.h, S, 0);
+  } else {
+    const [bw, bh] = BASE[s.place === 'middle' ? 'middle' : 'other']; s.kw = clamp(w / bw / broad, .7, 3); s.kh = clamp(h / bh, .7, 3); const L = s.L = layout(s, s.list, S); s.w = L.W; s.h = L.H; s.x = held.left + s.w / 2; s.y = held.top + s.h / 2;
+    s.list.forEach((pid, i) => { const f = leaves.get(s.id + ':' + pid); Move.stop(f, ['x', 'y', 'w', 'h']); f.to = L.spots[i]; Object.assign(f, f.to); face(f, f.w, f.h, S, 0); });
+  }
+}
 function carry(dt) {                                // the lifted thing stays under the finger; near the edge of the window the table moves along
-  const E = 44, k = 520 * dt / scale(), ax = held.px < E ? -1 : held.px > VW - E ? 1 : 0, ay = held.py < TOP + E - 14 ? -1 : held.py > VH - E - 20 ? 1 : 0;
-  if ((ax || ay) && !atHome()) { const e = plan.edge; cam.x = cam.tx = clamp(cam.x + ax * k, -e.a, e.a); cam.y = cam.ty = clamp(cam.y + ay * k, e.base - e.b, e.base); }
+  if (held.pull) { pulled(); return false; }
+  const E = 44, k = 520 * dt / scale(), ax = held.px < E ? -1 : held.px > VW - E ? 1 : 0, ay = held.py < TOP + E - 14 && held.py > TOP - 8 ? -1 : held.py > VH - E ? 1 : 0;
+  if ((ax || ay) && !atHome()) { Move.stop(cam); [cam.x, cam.y] = within(cam.x + ax * k, cam.y + ay * k, cam.l); cam.tx = cam.x; cam.ty = cam.y; }
   const [x, y] = toWorld(held.px, held.py);
-  if (held.leaf) { held.leaf.x = x + held.dx - held.from.x; held.leaf.y = y + held.dy - held.from.y; const o = hit(held.px, held.py).s; held.over = o || null; }
-  else { held.subject.x = x + held.dx; held.subject.y = y + held.dy; let b = null; for (const s of subjects) if (s.id !== 'now' && s !== held.subject) { const [u, v] = plan[s.place], d = Math.hypot(u - held.subject.x, v - held.subject.y); if (d < 190 && (!b || d < b.d)) b = { d, s }; } held.over = b ? b.s : null; }
+  if (held.leaf) {
+    const f = held.leaf; f.x = x + held.dx - held.from.x; f.y = y + held.dy - held.from.y; const tab = held.py < TOP ? document.elementFromPoint(held.px, held.py)?.closest('.tab') : null, id = tab?.dataset.id;   // a page can also be laid on a tab
+    if (held.tab !== tab) { held.tab?.classList.remove('over'); held.tab = tab; if (tab && by(id)) tab.classList.add('over'); } held.over = (tab ? by(id) : hit(held.px, held.py).s) || null;
+  } else { held.subject.x = x + held.dx; held.subject.y = y + held.dy; held.over = nearest(held.subject); }
   return Boolean(ax || ay);
 }
-function drop() {
-  const h = held; held = null; view.className = ''; if (!h) return;
-  if (h.subject) { if (h.over) { const a = h.subject, b = h.over, p = a.place, swap = () => { [a.place, b.place] = [b.place, a.place]; }; swap(); undone.push(swap); tableTools(); if (focus) look(focus); } return wake(); }
-  const f = h.leaf, from = h.from, to = h.over || from, was = subjects.map(s => [s, s.list.slice()]), homes = [], many = choosing && from.id === focus && choosing.has(f.pid) ? from.list.filter(id => choosing.has(id)) : [f.pid];
-  let at = 0; { const q = grid(to), lx = f.x + from.x - to.x, ly = f.y + from.y - to.y; let b = 1e9; const n = to.list.length + (to === from ? 0 : 1); for (let j = 0; j < n; j++) { const [cx, cy] = cell(to, j, q), d = Math.hypot(cx - lx, cy - ly); if (d < b) { b = d; at = j; } } }
-  if (to === from && many.length === 1 && at === from.list.indexOf(f.pid)) return wake();
-  const spots = new Map(many.map(id => { const l = leaves.get(from.id + ':' + id); return [id, { x: l.x + from.x - to.x, y: l.y + from.y - to.y, z: l.z, lift: l.lift }]; }));
-  const cut = (s, id) => { const j = s.list.indexOf(id); if (j >= 0) s.list.splice(j, 1); };
-  for (const id of many) {                          // a page laid on "My pages now" also stays in its subject; everywhere else it moves
-    if (to === from || to.id !== 'now') cut(from, id); cut(to, id);
-    if (to !== from && to.id !== 'now') { homes.push([id, PAGES[id].home]); for (const s of subjects) if (s.id === PAGES[id].home && s !== to) cut(s, id); PAGES[id].home = to.id; }
+function nearest(a) { let b = null; for (const s of subjects) if (s.id !== 'now' && s !== a) { const [u, v] = plan.spot[s.place], d = Math.hypot(u - a.x, v - a.y); if (d < 190 && (!b || d < b.d)) b = { d, s }; } return b && b.s; }
+function drop(push = { x: 0, y: 0, speed: 0 }) {
+  const h = held; held = null; view.className = ''; if (!h) return; h.tab?.classList.remove('over'); const S = scale(), v = { x: push.x / S, y: push.y / S };
+  if (h.pull) { if (h.subject) settleSize(h.subject); else again(CALM); return tableTools(); }
+  if (h.subject) {                                  // a rolled scroll on the bare wood slides on, to the place that lies there
+    const a = h.subject, x = a.x, y = a.y; a.x += v.x * WOOD; a.y += v.y * WOOD; const b = h.over || nearest(a); a.x = x; a.y = y;
+    if (b) { const p = a.place, swap = () => { [a.place, b.place] = [b.place, a.place]; }; swap(); undone.push(swap); tableTools(); }
+    a.to = null; arrange(UP); const [tx, ty] = plan.spot[a.place]; a.to = { ...a.to, x: tx, y: ty }; Move.fly(a, { x: tx, y: ty }, v, push.speed > 300 ? 1 : CALM); return wake();
   }
-  to.list.splice(Math.min(at, to.list.length), 0, ...many); sync();
-  for (const [id, o] of spots) Object.assign(leaves.get(to.id + ':' + id), o, { a: 1, va: 0, vx: 0, vy: 0 });
-  undone.push(() => { for (const [s, l] of was) s.list.splice(0, 1e9, ...l); for (const [id, o] of homes) PAGES[id].home = o; });
-  if (undone.length > 60) undone.shift(); if (choosing) choosing = null; row.sig = ''; keys(); tableTools();
+  const f = h.leaf, from = h.from; let to = h.over || from, way = slide(push.speed);
+  if (!focus && way > (WOOD + CLOTH) / 2) for (let i = 1; i <= 24; i++) { const s = hit(h.px + push.x * WOOD * i / 24, h.py + push.y * WOOD * i / 24).s; if (s && s !== from) { to = s; break; } }     // thrown out of its canvas: the next one on the way catches it
+  const was = subjects.map(s => [s, s.list.slice()]), homes = [], many = choosing && from.id === focus && choosing.has(f.pid) ? from.list.filter(id => choosing.has(id)) : [f.pid];
+  let at = 0; { const L = layout(to, to === from ? to.list : [...to.list, f.pid], focus === to.id ? 1 : plan.S, focus === to.id), lx = f.x + from.x - to.x + v.x * way, ly = f.y + from.y - to.y + v.y * way; let b = 1e9; L.spots.forEach((q, j) => { const d = Math.hypot(q.x - lx, q.y - ly); if (d < b) { b = d; at = j; } }); }
+  const spots = new Map(many.map(id => { const l = leaves.get(from.id + ':' + id); return [id, { x: l.x + from.x - to.x, y: l.y + from.y - to.y, w: l.w, h: l.h, lift: l.lift }]; }));
+  const cut = (s, id) => { const j = s.list.indexOf(id); if (j >= 0) s.list.splice(j, 1); }, same = to === from && many.length === 1 && at === from.list.indexOf(f.pid);
+  if (!same) {
+    for (const id of many) {                        // a page laid on "My pages now" also stays in its subject; everywhere else it moves
+      if (to === from || to.id !== 'now') cut(from, id); cut(to, id); if (to !== from && from.sizes[id]) to.sizes[id] = from.sizes[id];
+      if (to !== from && to.id !== 'now') { homes.push([id, PAGES[id].home]); for (const s of subjects) if (s.id === PAGES[id].home && s !== to) cut(s, id); PAGES[id].home = to.id; }
+    }
+    to.list.splice(Math.min(at, to.list.length), 0, ...many);
+    undone.push(() => { for (const [s, l] of was) s.list.splice(0, 1e9, ...l); for (const [id, o] of homes) PAGES[id].home = o; }); if (undone.length > 60) undone.shift(); if (choosing) choosing = null;
+  }
+  arrange(CALM);
+  for (const [id, o] of spots) { const l = leaves.get(to.id + ':' + id), q = l?.to; if (!q || !to.open) continue; Move.stop(l); Object.assign(l, o, { a: 1, rise: 0, vlift: 0 }); Move.fly(l, { ...q }, id === f.pid ? v : {}, to !== from && push.speed > GENTLE ? 1 : CALM); }
+  if (!same) { row.sig = ''; keys(); tableTools(); } else wake();
 }
-function limits() { const h = home(); return [h.l - .7, Math.max(h.l + 1, Math.log(7))]; }
-function place(x, y, l) { const e = plan.edge; cam.l = cam.tl = clamp(l, ...limits()); cam.x = cam.tx = clamp(x, -e.a, e.a); cam.y = cam.ty = clamp(y, e.base - e.b, e.base + 40); cam.vx = cam.vy = cam.vl = 0; }
-function where() {                                  // which canvas is in front after a hand has moved the table
-  const h = home(); let id = null; if (cam.tl > h.l + .3) for (const s of subjects) { const [W, H] = room(s); if (s.open && Math.abs(cam.tx - s.x) < W / 2 && Math.abs(cam.ty - s.y) < H / 2) id = s.id; } focus = id; Path.stay(); bar();
+function where() {                                  // after a hand has moved or zoomed: a scroll that fills the view comes to the front, one made small goes back
+  if (focus) { if (cam.tl < -.2) { look(null); Path.note(); } return bar(); }
+  const S = Math.exp(cam.tl); if (cam.tl > Math.log(plan.S) + .3) for (const s of subjects) if (s.open && Math.abs(cam.tx - s.x) < s.w / 2 && Math.abs(cam.ty - s.y) < s.h / 2 && (s.w * S > VW * .62 || s.h * S > (VH - TOP) * .8)) { look(s.id); Path.note(); return; }
+  Path.stay(); bar();
 }
 function startPinch() { const [a, b] = [...pts.values()]; gesture.two = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, l: cam.l, w: toWorld((a.x + b.x) / 2, (a.y + b.y) / 2) }; }
 view.addEventListener('pointerdown', e => {
   if (e.button > 1 || Page.open) return; e.preventDefault(); if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
   try { view.setPointerCapture(e.pointerId); } catch {}
-  pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); gesture.live = true; cam.vx = cam.vy = cam.vl = 0; cam.tx = cam.x; cam.ty = cam.y; cam.tl = cam.l;
-  if (pts.size === 2) { if (held) drop(); if (press) { clearTimeout(press.timer); press = null; } startPinch(); return; }
+  pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); gesture.live = true; Move.stop(cam); cam.vx = cam.vy = cam.vl = 0; cam.tx = cam.x; cam.ty = cam.y; cam.tl = cam.l;
+  if (pts.size === 2) { if (held) drop(); if (press) { if (press.stroke) press.undo?.(); clearTimeout(press.timer); press = null; } startPinch(); return; }
   if (pts.size > 2) return;
   const [wx, wy] = toWorld(e.clientX, e.clientY); if (e.pointerType === 'pen' && !hit(e.clientX, e.clientY).f) { pts.delete(e.pointerId); gesture.live = false; return; }   // the Pencil works on pages and on the bars, never on the bare table
   press = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, wx, wy, cx: cam.x, cy: cam.y, hit: hit(e.clientX, e.clientY), type: e.pointerType, mode: 'wait', log: [] };
   const p = press; if (writes(p)) { p.mode = 'write'; const q = PAGES[p.hit.f.pid], old = q.ink.slice(); p.stroke = { tool: 'brush', c: 0, p: [onLeaf(p.hit.f, e)] }; q.ink.push(p.stroke); undone.push(() => { q.ink.splice(0, 1e9, ...old); }); return wake(); }
-  if (p.type === 'pen') return; p.timer = setTimeout(() => { if (press === p && p.mode === 'wait') lift(p); }, p.hit.f ? 260 : 480);
+  if (p.type === 'pen' || p.hit.pull) return; p.timer = setTimeout(() => { if (press === p && p.mode === 'wait') lift(p); }, p.hit.f ? 260 : 480);
 });
 view.addEventListener('pointermove', e => {
   const q = pts.get(e.pointerId);
-  if (!q) { if (e.pointerType === 'mouse') { const h = hit(e.clientX, e.clientY), n = h.s && !h.s.open ? h.s : null; view.classList.toggle('press', Boolean(h.f || h.s)); if (n !== hover) { hover = n; wake(); } } return; }
+  if (!q) { if (e.pointerType === 'mouse') { const h = hit(e.clientX, e.clientY), n = h.s && !h.s.open ? h.s : null; view.classList.toggle('press', Boolean(h.f || h.s)); view.classList.toggle('pull', Boolean(h.pull)); if (n !== hover) { hover = n; wake(); } } return; }
   q.x = e.clientX; q.y = e.clientY;
-  if (gesture.two && pts.size >= 2) { const [a, b] = [...pts.values()], t = gesture.two, l = clamp(t.l + Math.log((Math.hypot(a.x - b.x, a.y - b.y) || 1) / t.d), ...limits()), s = Math.exp(l), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; place(t.w[0] - (mx - VW / 2) / s, t.w[1] - (my - (VH + TOP - LOW) / 2) / s, l); return wake(); }
+  if (gesture.two && pts.size >= 2) { const [a, b] = [...pts.values()], t = gesture.two, l = clamp(t.l + Math.log((Math.hypot(a.x - b.x, a.y - b.y) || 1) / t.d), ...limits()), s = Math.exp(l), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2; place(t.w[0] - (mx - VW / 2) / s, t.w[1] - (my - (VH + TOP) / 2) / s, l); return wake(); }
   const p = press; if (!p || p.id !== e.pointerId) return; p.x = e.clientX; p.y = e.clientY;
   if (p.mode === 'write') { for (const c of e.getCoalescedEvents?.() || [e]) p.stroke.p.push(onLeaf(p.hit.f, c)); return wake(); }
   if (p.type === 'pen') return;
-  if (p.mode === 'wait' && Math.hypot(p.x - p.x0, p.y - p.y0) > (p.type === 'touch' ? 9 : 5)) { clearTimeout(p.timer); if (!(p.type !== 'touch' && p.hit.f && lift(p))) { p.mode = 'pan'; view.className = 'held'; } }
-  if (p.mode === 'carry' && held) { held.px = p.x; held.py = p.y; wake(); }
-  if (p.mode === 'pan') { const s = scale(); place(p.cx - (p.x - p.x0) / s, p.cy - (p.y - p.y0) / s, cam.l); p.log.push([e.timeStamp, p.x, p.y]); if (p.log.length > 8) p.log.shift(); wake(); }
+  if (p.mode === 'wait' && Math.hypot(p.x - p.x0, p.y - p.y0) > (p.type === 'touch' ? 9 : 5)) { clearTimeout(p.timer); if (p.hit.pull) pull(p); else if (!(p.type !== 'touch' && p.hit.f && lift(p))) { p.mode = 'pan'; view.className = 'held'; } }
+  p.log.push([e.timeStamp, p.x, p.y]); if (p.log.length > 8) p.log.shift();
+  if ((p.mode === 'carry' || p.mode === 'pull') && held) { held.px = p.x; held.py = p.y; wake(); }
+  if (p.mode === 'pan') { const s = scale(); place(p.cx - (p.x - p.x0) / s, p.cy - (p.y - p.y0) / s, cam.l); wake(); }
 });
-// in one canvas the Pencil writes on a page at once, fingers move the pages
-const writes = p => p.hit.f && focus === p.hit.s.id && LEAF_W * p.hit.f.z * scale() > 130 && p.type === 'pen';
+// a page that lies there in full size is written on at once with the Pencil; a smaller one opens first
+const writes = p => p.hit.f && focus === p.hit.s.id && p.hit.f.face?.kind === 'page' && p.type === 'pen';
 const onLeaf = (f, e) => { const r = leafRect(f), k = r.w / 600; return [(e.clientX - r.x) / k, (e.clientY - r.y) / k, e.pressure || .5]; };
 function up(e) {
   if (!pts.delete(e.pointerId)) return; const p = press && press.id === e.pointerId ? press : null;
@@ -360,24 +296,30 @@ function up(e) {
   if (p) {
     clearTimeout(p.timer); press = null;
     if (p.mode === 'write') tableTools();
-    else if (p.mode === 'carry') drop();
-    else if (p.mode === 'pan') { const l = p.log.filter(q => e.timeStamp - q[0] < 90), a = l[0], b = l[l.length - 1], s = scale(); if (a && b[0] - a[0] > 8) { const ed = plan.edge, f = 190 / (b[0] - a[0]) / s; cam.tx = clamp(cam.x - (b[1] - a[1]) * f, -ed.a, ed.a); cam.ty = clamp(cam.y - (b[2] - a[2]) * f, ed.base - ed.b, ed.base); } where(); }
+    else if (p.mode === 'carry' || p.mode === 'pull') drop(pushOf(p.log, e.timeStamp));
+    else if (p.mode === 'pan') { const v = pushOf(p.log, e.timeStamp), s = scale(); if (v.speed) { const [x, y] = within(cam.x - v.x * WOOD / s, cam.y - v.y * WOOD / s, cam.l); cam.tx = x; cam.ty = y; Move.fly(cam, { x, y }, { x: -v.x / s, y: -v.y / s }, 1); } where(); }
     else if (p.mode === 'wait' && e.type === 'pointerup') tap(p.hit, p);
     view.className = '';
   }
   wake();
 }
 view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
-function tap(h, p) { press1(h, p); Path.note(); }
-function press1({ s, f, head }, p) { if (!s) return bar(); if (choosing && f && s.id === focus) { choosing.has(f.pid) ? choosing.delete(f.pid) : choosing.add(f.pid); return wake(); } if (editing && s.open && s.id === focus) { if (f) return smallEdit(f, p.x, p.y); if (head && s.id !== 'now') return rename(s); } if (!s.open) return toggle(s.id, true); if (f && LEAF_W * f.z * scale() > 44) return Page.show(f.pid, s.id); if (focus !== s.id) look(s.id); else if (f) Page.show(f.pid, s.id); }
+function tap(h, p) { Move.first(() => { press1(h, p); Path.note(); }); }
+function press1({ s, f, head }, p) {
+  if (!s) return bar(); if (!s.open) return toggle(s.id, true);
+  if (sizing) { marked = focus ? (f ? (marked === f.key ? null : f.key) : null) : s.id; return tableTools(), wake(); }
+  if (s.id === focus) { if (choosing && f) { choosing.has(f.pid) ? choosing.delete(f.pid) : choosing.add(f.pid); return wake(); } if (editing) { if (f) return smallEdit(f, p.x, p.y); if (head && s.id !== 'now') return rename(s); } }
+  if (f && f.w * scale() > 60) return Page.show(f.pid, s.id); if (focus !== s.id) look(s.id); else if (f) Page.show(f.pid, s.id);
+}
 function zoomedIn() {                               // a page pulled large with two fingers opens
-  const h = hit(VW / 2, (VH + TOP - LOW) / 2); if (h.f && LEAF_W * h.f.z * scale() > Math.min(VW * .8, 560)) Page.show(h.f.pid, h.s.id, true); else where();
+  const h = hit(VW / 2, (VH + TOP) / 2); if (h.f && cam.tl > .2 && h.f.w * scale() > Math.min(VW * .9, 620)) Page.show(h.f.pid, h.s.id); else where();
 }
 let wheel = { t: 0 }, wheelEnd;
 function wheelKind(e) { if (e.timeStamp - wheel.t > 220) wheel.zoom = e.ctrlKey || e.metaKey || (!e.deltaX && (e.deltaMode || Math.abs(e.deltaY) >= 50)); wheel.t = e.timeStamp; return wheel.zoom || e.ctrlKey; }
 view.addEventListener('wheel', e => {
-  if (Page.open) return; const k = e.deltaMode ? 33 : 1;
-  if (wheelKind(e)) { const [wx, wy] = [(e.clientX - VW / 2), (e.clientY - (VH + TOP - LOW) / 2)], s0 = Math.exp(cam.tl), l = clamp(cam.tl - e.deltaY * k * (e.ctrlKey && Math.abs(e.deltaY) < 50 ? .01 : .0022), ...limits()), s1 = Math.exp(l), ed = plan.edge; cam.tx = clamp(cam.tx + wx / s0 - wx / s1, -ed.a, ed.a); cam.ty = clamp(cam.ty + wy / s0 - wy / s1, ed.base - ed.b, ed.base); cam.tl = l; }
+  if (Page.open) return; const k = e.deltaMode ? 33 : 1, s = focus && by(focus), long = s && s.L.H + 30 > (VH - TOP) / scale();
+  if (wheelKind(e) && (e.ctrlKey || e.metaKey || !long)) { Move.stop(cam); const [wx, wy] = [(e.clientX - VW / 2), (e.clientY - (VH + TOP) / 2)], s0 = Math.exp(cam.tl), l = clamp(cam.tl - e.deltaY * k * (e.ctrlKey && Math.abs(e.deltaY) < 50 ? .01 : .0022), ...limits()), s1 = Math.exp(l); [cam.tx, cam.ty] = within(cam.tx + wx / s0 - wx / s1, cam.ty + wy / s0 - wy / s1, l); cam.tl = l; }
+  else if (long && wheel.zoom) { Move.stop(cam); [cam.tx, cam.ty] = within(cam.tx, cam.ty + e.deltaY * k / scale(), cam.tl); }
   else place(cam.x + e.deltaX * k / scale(), cam.y + e.deltaY * k / scale(), cam.l);
   wake(); clearTimeout(wheelEnd); wheelEnd = setTimeout(zoomedIn, 260);
 }, { passive: false });
