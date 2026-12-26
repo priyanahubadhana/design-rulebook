@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Table</title>
+<meta name="claude:search" content="A painted notes table to try by hand. Seven tall painted scrolls stand on a round lacquer table in front of a night valley, one for each subject. One press unrolls a silk cloth with its pages, one more press opens a page, two pages lie side by side, loose pages can be pushed around and tied into a chapter with a silk cord. Fingers move things, an Apple Pencil writes. For phone, iPad and computer.">
+<meta name="theme-color" content="#0d1530">
+<link rel="stylesheet" href="table.css"></head>
+<body>
+<main id="stage" aria-label="The Table">
+  <img class="land" id="land" alt="A round table in front of a window. Outside, a castle on a mountain at night, with mist and a thin moon."><img class="side" id="sidel" alt=""><img class="side" id="sider" alt="">
+  <div id="glow"></div>
+  <div id="cord"><img src="table/cord.webp" alt="" draggable="false"><p id="hint"></p><button id="tassel" aria-label="Pull the tassel: tie the pages on the cord into a chapter"></button></div>
+  <div id="cloth"><div></div></div><div id="roll"></div>
+  <div id="dim"></div>
+</main>
+<nav aria-label="Table"><button id="back" class="sign"></button><button id="fwd" class="sign"></button><button id="new" class="sign"></button></nav>
+<button id="find" class="sign"></button>
+<div id="menu" role="menu"></div>
+<p id="say" role="status"></p>
+<dialog id="slip" aria-label="Search"><form><div class="line"><input id="word" type="text" enterkeyhint="search" autocomplete="off" autocapitalize="off" placeholder="Search your pages" aria-label="Search your pages"><button type="button" id="unfind" aria-label="Close"></button></div><p id="none"></p><div id="found"></div></form></dialog>
+<script src="move.js"></script><script src="c-move.js"></script><script src="t-data.js"></script><script src="t-art.js"></script><script src="t-place.js"></script><script src="t-page.js"></script><script src="table.js"></script><script src="t-hands.js"></script><script src="t-signs.js"></script>
+</body></html>

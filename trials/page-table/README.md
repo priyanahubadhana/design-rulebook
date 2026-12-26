@@ -23,6 +23,31 @@ Open `index.html` through a small local server (`python3 -m http.server`).
 
 **Tested, C:** 24,000 calculated pushes at four sizes of the view (none ends on an edge or off the desk, no strong push speeds up after the finger has left); simulated touch at phone and tablet size; carrying, catching in flight, two-finger zoom, keys, reduced motion, turning the phone; pictures at five screen sizes. The first picture of A was compared with the one before: identical.
 
+## The Table (`table.html`)
+
+Working page: https://claude.ai/artifact/QUq8d3kwW2qqMyzm21hiAo
+
+The next version, built after PRIYANSHU liked its drawing (26 December, 13:38: "I would say they are good ... the table thing, let's complete this development"). It stands beside A, B and C, which stay as they are. `table.html` is shown as a page of its own.
+
+**One idea: what lies in the light is open.**
+
+- Seven tall painted scrolls stand at the back, one for each subject. One press unrolls a silk cloth in its colour with its pages. One more press opens a page. On a phone the row moves sideways with a finger; from an iPad on, all seven are seen.
+- A second scroll opens beside the first, on the side it came from. Two at most.
+- An open page carried or thrown aside rolls up and stays there. Laid on its tall scroll, it goes back inside.
+- On a page: full screen, three dots, cross. At the front: Back, Forward, New page. At the top: Search.
+- Outside a page fingers move things. Inside a page the Apple Pencil writes. A finger press on words types. "Write with a finger too" is under the three dots.
+- The silk cord: pages laid on it are tied into one chapter by pulling the tassel; one press spreads them again. It is Claude's idea and not approved. To take it out: the `cord` part of `table.html`, `overCord` and `tie` in `t-hands.js`, the menu line in `t-signs.js`.
+
+**Movement:** version C's numbers (`c-move.js`) through `letGoT` in `t-place.js`: a soft push in the light stops short, a strong one leaves it, on the lacquer a scroll slides on. Everything can be caught on its way. Words are dark at once; a message rises in 0.72 s and leaves in 0.62 s (PRIYANSHU's final value of 26 December).
+
+**Files:** `t-data.js` (the 35 pages), `t-place.js` (all places and sizes, `WIDE` and `TALL`), `t-art.js` (where each cut-out lay, written by a script), `t-page.js` (one open page), `table.js` (what is true, and drawing it), `t-hands.js` (fingers, mouse, Pencil, typing), `t-signs.js` (signs, menu, search), `table.css`, `table/` (pictures), `table/make-art/` (how the pictures were cut; they need the painted sheets, which are in the project files).
+
+**Pictures:** painted with Gemini as one series in one chat, with our own loved valley and mountain keep laid into the window; then our own hand over everything: uneven lines, rough light, the grain of the valley's paper (`make-art/hand.py`).
+
+**Tested:** 21 actions in one go with simulated touch, mouse and Pencil at five screen sizes, then Back to the beginning and Forward to the end; reduced motion; the project's testing tool. **Not tested:** a real iPhone, a real iPad and a real Apple Pencil.
+
+**Not in it:** saving (a reload starts again), scrolling a very long page, more than five pages on the cord.
+
 **Tested, A and B:** phone, small phone, tablet, computer, day and night, touch, turning the phone, 14 pages, long words. The test script named three things that are meant to be so: a sliding press moves a page, quick presses can move it too, and a sliding press on "Show me the difference" scrolls. **Not tested:** a real iPhone, and Safari.
 
 **Verdict:** A and B, 26 December: "Okay, I like it", both, each for its own place. C: open. Which single lessons to keep is not decided, so nothing from here becomes a lesson yet.

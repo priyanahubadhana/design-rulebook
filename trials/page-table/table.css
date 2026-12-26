@@ -1,0 +1,99 @@
+/* The Table. Night ink, silk and paper. Every colour is taken from the paintings. */
+@font-face { font-family: Fell; src: url(fonts/im-fell-dw-pica-latin-400-normal.woff2) format("woff2"); font-display: block }
+@font-face { font-family: Garamond; src: url(fonts/eb-garamond-latin-500-normal.woff2) format("woff2"); font-display: block }
+@font-face { font-family: Hand; src: url(fonts/la-belle-aurore-latin-400-normal.woff2) format("woff2"); font-display: block }
+:root { --night: #0d1530; --ink: #22305a; --cream: #ece6d6; --paper: #efe5cf; --calm: cubic-bezier(.33, 0, .15, 1); --even: linear(0, .05 8%, .74 70%, .87 80%, .965 90%, 1); color-scheme: light }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent }
+html, body { height: 100%; overflow: hidden; background: var(--night); overscroll-behavior: none; -webkit-text-size-adjust: 100% }
+body { font: 500 18px/1.4 Garamond, Georgia, serif; color: var(--cream); -webkit-user-select: none; user-select: none; position: fixed; inset: 0 }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: none; -webkit-touch-callout: none }
+button:disabled { cursor: default }
+:focus { outline: none } :focus-visible { outline: 2px solid #f0c98a; outline-offset: 3px; border-radius: 6px }
+svg { display: block; fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round }
+[hidden] { display: none !important }
+
+#stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; isolation: isolate; opacity: 0; transition: opacity .5s }
+.ready #stage { opacity: 1 }
+.land { position: absolute; max-width: none; pointer-events: none }
+.side { position: absolute; z-index: 0; max-width: none; pointer-events: none }
+#glow { position: absolute; background: url(table/glow.webp) center / 100% 100%; opacity: 0; transition: opacity .7s; pointer-events: none }
+.hasopen #glow, .hascloth #glow { opacity: .8 } #glow.near { opacity: 1; transition-duration: .3s }
+
+/* tall scrolls */
+.st { position: absolute; left: 0; top: 0; z-index: 60; transform-origin: 50% 100%; will-change: transform; touch-action: none }
+.st img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; -webkit-user-drag: none; transition: filter .45s }
+.st .re { transform: scaleY(-1); top: 96%; opacity: .2; -webkit-mask: linear-gradient(#0000 45%, #000); mask: linear-gradient(#0000 45%, #000) }
+.st .warm { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .6s; background: linear-gradient(var(--a, 90deg), #ff9d3c00 35%, #ff9d3c70 72%, #ffc46ed0 100%); mix-blend-mode: overlay; -webkit-mask: var(--m) center / 100% 100%; mask: var(--m) center / 100% 100% }
+.st svg, .sm svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none }
+.st path, .sm path { stroke: none }
+.st text, .sm text { font: 500 var(--f, 34px) Garamond, Georgia, serif; fill: #1b2747; stroke: none; text-anchor: middle; letter-spacing: .3px }
+.sm text { transition: opacity .3s } .sm.tiny text { opacity: 0 }
+.st > *, .sm > * { transition: transform .38s var(--calm) }
+.st.press > :not(.re), .sm.press > * { transform: scale(.965); transition-duration: .16s }
+.st.lit img, .st.near img { filter: brightness(1.16) saturate(1.08) }
+@media (hover: hover) { .st:hover img, .sm:hover img { filter: brightness(1.1) } }
+
+/* small scrolls */
+.sm { position: absolute; left: 0; top: 0; translate: -50% -50%; will-change: transform; touch-action: none }
+.sm img { width: 100%; height: 100%; display: block; pointer-events: none; transition: filter .3s }
+.sm::before { content: ""; position: absolute; inset: 12% 4% -4%; background: radial-gradient(closest-side, #060a18b8, #060a1800); z-index: -1; transition: opacity .3s, transform .35s var(--calm); opacity: .8 }
+.sm.up::before { transform: translateY(12%) scale(1.06); opacity: .55 }
+
+/* the cloth unrolls to the front */
+#cloth, #roll { position: absolute; pointer-events: none }
+#cloth { z-index: 70; overflow: hidden; visibility: hidden; will-change: transform } #cloth div { width: 100%; height: 100%; background: center / 100% 100% no-repeat; will-change: transform }
+#roll { z-index: 71; opacity: 0; background-size: 100% auto; background-position: 50% 62%; border-radius: 40px / 50%; will-change: transform; -webkit-mask: linear-gradient(90deg, #0000 2%, #000 4%, #000 96%, #0000 98%); mask: linear-gradient(90deg, #0000 2%, #000 4%, #000 96%, #0000 98%) }
+#roll::after { content: ""; position: absolute; inset: 0; background: linear-gradient(#0a102466, #fff3d626 28%, #0a102400 46%, #0a1024b0) }
+
+/* the cord */
+#cord { position: absolute; z-index: 65; pointer-events: none } #cord img { width: 100%; height: 100%; display: block; transition: filter .3s }
+#cord.near img { filter: brightness(1.28) }
+#tassel { position: absolute; left: -3%; top: -6%; width: 20%; height: 116%; min-height: 48px; min-width: 60px; pointer-events: auto; touch-action: none }
+#tassel:disabled { pointer-events: none }
+#hint { position: absolute; left: 60%; right: -4%; top: 84%; text-align: center; font-size: clamp(13.5px, 1.35vw, 17px); color: #d9d3c4; text-shadow: 0 1px 5px #060a18, 0 0 12px #060a18; transition: opacity .3s }
+[data-form=tall] #hint { left: 44%; right: 6%; top: 96% }
+.isfull #hint, .isfull #find { opacity: 0; pointer-events: none }
+.tie { position: absolute; left: 0; top: 0; translate: -50% -50%; pointer-events: none }
+.tie .ring { position: absolute; left: 1%; right: 1%; top: 44%; aspect-ratio: 226 / 36; background: url(table/rope.webp) center / 100% 100% }
+.tie p { position: absolute; left: 50%; top: 113%; translate: -50% 0; white-space: nowrap; font-size: 15px; color: #e2dccd; text-shadow: 0 1px 5px #060a18, 0 0 12px #060a18 }
+
+/* an open page */
+.pg, .rod, .shade { pointer-events: none } .rod, .signs button { pointer-events: auto }
+.pg { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; touch-action: none; color: var(--ink); --silk: #49604f }
+.clip, .sheet, .shade { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform } .clip { overflow: hidden; pointer-events: none } .sheet { pointer-events: auto } .shade { inset: 26px -10px auto 10px; height: 100%; background: #04081ab0; filter: blur(22px) }
+.pg.up .shade { opacity: .6 }
+.sheet { background: var(--silk) } .paper { position: absolute; inset: 0; background: url(table/page-wide.webp) 0 0 / 100% auto } .tall .paper { background-image: url(table/page-tall.webp) }
+.pg h2 { position: absolute; left: 11%; right: 262px; top: 76px; font: 400 46px/1.12 Fell, Georgia, serif; min-height: 58px; overflow-wrap: anywhere }
+.pic { position: absolute; background-size: 500% 100%; mix-blend-mode: multiply }
+.words { position: absolute; white-space: pre-wrap; font: 400 50px/1.28 Hand, Garamond, serif; color: #26365f; overflow-wrap: anywhere }
+.wide .pic { left: 7.5%; top: 160px; width: 370px; height: 355px } .wide .words { left: 48.5%; right: 7%; top: 196px; min-height: 420px }
+.wide .pic[hidden] + .words { left: 11% }
+.tall h2 { left: 10.5%; right: 276px; top: 66px; font-size: 38px; min-height: 45px } .tall .pic { left: 9%; top: 138px; width: 230px; height: 221px } .tall .words { left: 45%; right: 9%; top: 160px; min-height: 300px; font-size: 40px }
+.tall .pic[hidden] + .words { left: 10.5% }
+[data-empty]:empty::before { content: attr(data-empty); opacity: .5 } h2[contenteditable], .words[contenteditable] { -webkit-user-select: text; user-select: text; cursor: text; caret-color: #b4552d; background: #fff7; box-shadow: 0 0 0 10px #fff7; border-radius: 3px }
+.sheet canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; mix-blend-mode: multiply }
+.finger .sheet { cursor: crosshair }
+.rod { position: absolute; left: -61px; right: -61px; height: 56px; top: -40px; background: url(table/rod-wide.webp) center / 100% 100%; will-change: transform } .tall .rod { background-image: url(table/rod-tall.webp) } .rod.bot { top: -18px }
+.rod.bot::before { content: ""; position: absolute; inset: 14px 50px -14px; background: #04081a80; filter: blur(12px); z-index: -1 }
+.signs { position: absolute; right: 5%; top: 44px; display: flex; color: var(--ink) } .signs button { width: 88px; height: 88px; display: grid; place-items: center } .signs svg { width: 50px; height: 50px; transition: transform .35s var(--calm) } .signs button:active svg { transform: scale(.86); transition-duration: .14s }
+.tall .signs { right: 3.4%; top: 32px } .signs button { position: relative } .signs button::after { content: ""; position: absolute; inset: -14px 0 -10px } .tall .signs button { width: 90px; height: 84px } .tall .signs button::after { inset: -34px 0 -26px } .tall .signs svg { width: 44px; height: 44px }
+#dim { position: absolute; inset: 0; background: #070c1edb; opacity: 0; transition: opacity .5s; pointer-events: none; z-index: 1990 } .isfull #dim { opacity: 1; pointer-events: auto }
+
+/* signs */
+.sign { position: fixed; z-index: 10; min-width: 64px; height: 58px; display: grid; justify-items: center; align-content: center; gap: 2px; font-size: 14.5px; line-height: 1.15; white-space: nowrap; color: #ece6d6; text-shadow: 0 1px 4px #060a18, 0 0 10px #060a18; transition: opacity .3s }
+.sign svg { width: 30px; height: 30px; filter: drop-shadow(0 1px 3px #060a18); transition: transform .35s var(--calm) } .sign:active svg { transform: scale(.86); transition-duration: .14s } .sign:disabled { opacity: .42 }
+nav { position: fixed; left: max(8px, env(safe-area-inset-left)); bottom: max(8px, calc(env(safe-area-inset-bottom) - 8px)); display: flex; gap: 2px; z-index: 10 } nav .sign { position: static; padding: 0 5px }
+#find { right: max(10px, env(safe-area-inset-right)); top: max(8px, env(safe-area-inset-top)) }
+
+#menu { position: fixed; z-index: 30; width: 236px; padding: 8px; border-radius: 4px; background: #f1e8d4 url(table/paper.webp) center / 512px; color: var(--ink); box-shadow: 0 10px 30px #030611a6, 0 0 0 1px #5a46261f inset; opacity: 0; visibility: hidden; transform: translateY(-6px); transition: opacity .18s, transform .26s var(--calm), visibility 0s .2s }
+#menu.on { opacity: 1; visibility: visible; transform: none; transition-delay: 0s } #menu button { display: block; width: 100%; min-height: 46px; text-align: left; padding: 6px 12px; font-size: 18px; border-radius: 3px } #menu button:active, #slip #found button:active { background: #22305a1a } @media (hover: hover) { #menu button:hover, #found button:hover { background: #22305a12 } }
+#say { position: fixed; z-index: 20; left: 50%; bottom: 84px; transform: translate(-50%, 12px); padding: 9px 18px; border-radius: 4px; background: #f1e8d4; color: var(--ink); opacity: 0; transition: opacity .06s, transform .62s var(--even); pointer-events: none; white-space: nowrap } #say.on { opacity: 1; transform: translate(-50%, 0); transition: opacity .14s, transform .72s var(--even) }
+
+#slip { position: fixed; margin: 0 auto; top: max(9vh, 60px); width: min(460px, calc(100vw - 28px)); border: 0; border-radius: 4px; padding: 14px 16px 12px; background: #f1e8d4 url(table/paper.webp) center / 512px; color: var(--ink); box-shadow: 0 18px 50px #030611cc, 0 0 0 1px #5a46261f inset }
+#slip::backdrop { background: #070c1e8c } #slip[open] { animation: come .34s var(--calm) } #slip[open]::backdrop { animation: dimin .3s } #slip.off { opacity: 0; transform: translateY(-8px); transition: opacity .17s, transform .19s } #slip.off::backdrop { opacity: 0; transition: opacity .18s }
+@keyframes come { from { opacity: 0; transform: translateY(-14px) } } @keyframes dimin { from { opacity: 0 } }
+.line { display: flex; align-items: center; border-bottom: 1.5px solid #22305a59 } #word { flex: 1; min-width: 0; height: 50px; border: 0; background: none; font: 500 22px Garamond, Georgia, serif; color: var(--ink); outline: none } #word::placeholder { color: #22305a99 } #unfind { width: 48px; height: 48px; display: grid; place-items: center } #unfind svg { width: 26px }
+#none { font-size: 16px; color: #22305ab8; padding: 10px 4px 4px; min-height: 34px } #found button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 4px 6px; border-radius: 3px; text-align: left } #found i { width: 12px; height: 30px; border-radius: 3px; background: var(--silk); box-shadow: inset 0 11px 0 -8px #0000, inset 0 0 0 1px #0002 } #found b { flex: 1; font-weight: 500; font-size: 19px } #found span { font-size: 16px; color: #22305ab8 }
+.s-notes { --silk: #8d938f } .s-books { --silk: #743a4a } .s-nature { --silk: #47745a } .s-science { --silk: #2f4a78 } .s-ideas { --silk: #a85c33 } .s-history { --silk: #3f7c6d } .s-doubts { --silk: #5d5188 }
+
+@media (prefers-reduced-motion: reduce) { * { transition-duration: .15s !important } #slip[open] { animation: dimin .2s } }
